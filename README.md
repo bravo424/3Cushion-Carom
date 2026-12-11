@@ -2,6 +2,8 @@
 
 A pass-and-play three-cushion carom game in the browser. Drag to aim, swipe the tip pad for spin, and the live game stays in this browser if you refresh or leave the page by accident.
 
+Play it at <https://bravo424.github.io/3Cushion-Carom/>.
+
 White is player 1. Yellow is player 2. Red is the object ball. A point requires your cue ball to meet both of the other balls, with at least three cushion contacts before the second ball. A corner counts as two cushions. Make the point and you shoot again from where the balls stop. Miss, and the other player shoots their own ball. First to the chosen score wins. Average is points divided by innings.
 
 ## Play
@@ -10,7 +12,7 @@ White is player 1. Yellow is player 2. Red is the object ball. A point requires 
 - Drag the bar under the table for fine aim. On a keyboard, `A` and `D` do the same.
 - Swipe the round pad for spin. Up is follow, down is draw, left and right are side english. The pad moves a little on purpose. The buttons under it nudge one step. Arrows do the same.
 - The dashed line is the path for the current speed and spin, including cushion english. Turn **Guide** off if you want the diamonds only.
-- The circle at the lower left magnifies the cue ball.
+- The loupe beside the table magnifies the cue ball.
 - **Undo** takes back the last shot, including the one that ended the match.
 - Before the break, drag your cue ball anywhere in the baulk, behind the head string.
 
