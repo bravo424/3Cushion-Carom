@@ -1,1 +1,43 @@
-# 3Cushion-Carom
+# Three-cushion
+
+A pass-and-play three-cushion carom game in the browser. Drag to aim, swipe the tip pad for spin, and the live game stays in this browser if you refresh or leave the page by accident.
+
+White is player 1. Yellow is player 2. Red is the object ball. A point requires your cue ball to meet both of the other balls, with at least three cushion contacts before the second ball. A corner counts as two cushions. Make the point and you shoot again from where the balls stop. Miss, and the other player shoots their own ball. First to the chosen score wins. Average is points divided by innings.
+
+## Play
+
+- Drag on the cloth to set direction and speed. The shot is not taken until you press **Shoot**, so a slip does not fire the cue.
+- Drag the bar under the table for fine aim. On a keyboard, `A` and `D` do the same.
+- Swipe the round pad for spin. Up is follow, down is draw, left and right are side english. The pad moves a little on purpose. The buttons under it nudge one step. Arrows do the same.
+- The dashed line is the path for the current speed and spin, including cushion english. Turn **Guide** off if you want the diamonds only.
+- The circle at the lower left magnifies the cue ball.
+- **Undo** takes back the last shot, including the one that ended the match.
+- Before the break, drag your cue ball anywhere in the baulk, behind the head string.
+
+Practice keeps the turn on the white ball. Reaching the race, or pressing **Finish practice**, writes the run into the record.
+
+## Record
+
+Friends, results, and the in-progress game are stored in `localStorage` on this device. There is no account. Export a JSON file from **Friends** if you want a copy you can import later, on this browser or another.
+
+Adding a friend stores a name on this device and, when you play them, their wins, losses, and average. Two people share one screen and alternate shots.
+
+## Run
+
+```bash
+npm install
+npm run dev
+```
+
+The dev server listens on port 4731. Other scripts:
+
+```bash
+npm test
+npm run lint
+npm run build
+npm run preview
+```
+
+## Sound
+
+The background pieces are original and synthesized in the browser, written in a quiet classical shape. They are not recordings from a broadcast. Ball and cushion sounds are synthesized too. Music starts after the first tap, and the header button turns it off. The choice is remembered with the rest of the save.

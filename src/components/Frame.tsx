@@ -1,0 +1,40 @@
+import type { ReactNode } from "react"
+import { Button } from "@/components/ui/button"
+import { t, type Locale } from "@/i18n/copy"
+
+interface FrameProps {
+  locale: Locale
+  musicOn: boolean
+  onToggleMusic: () => void
+  onLocale: () => void
+  onBack?: () => void
+  wide?: boolean
+  children: ReactNode
+}
+
+export function Frame({ locale, musicOn, onToggleMusic, onLocale, onBack, wide = false, children }: FrameProps) {
+  return (
+    <div className="min-h-dvh text-[#f6edd8]">
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3">
+        {onBack ? (
+          <Button type="button" variant="ghost" onClick={onBack}>
+            {t(locale, "back")}
+          </Button>
+        ) : (
+          <span className="text-[11px] tracking-[0.32em] text-[#e0c48a]">CAROM</span>
+        )}
+        <div className="flex items-center gap-1.5">
+          <Button type="button" variant="ghost" size="sm" onClick={onLocale} aria-label="language">
+            {locale === "ko" ? "KO" : "EN"}
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={onToggleMusic} aria-pressed={musicOn}>
+            {musicOn ? t(locale, "musicOn") : t(locale, "musicOff")}
+          </Button>
+        </div>
+      </header>
+      <div className={wide ? "mx-auto w-full max-w-6xl px-3 pb-36 sm:px-4 lg:pb-10" : "mx-auto w-full max-w-xl px-4 pb-16"}>
+        {children}
+      </div>
+    </div>
+  )
+}
