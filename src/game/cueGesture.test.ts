@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applyCueDrag, beginCueStroke, shouldFire, type CueDrag } from "./cueGesture"
+import { applyCueDrag, beginCueStroke, keepShotPower, shouldFire, type CueDrag } from "./cueGesture"
 
 function drag(aim = Math.PI): CueDrag {
   return { aim, pull: 0, travel: 0, locked: false, anchor: aim, baseAim: aim }
@@ -74,5 +74,27 @@ describe("cue gesture", () => {
     while (gap < -Math.PI) gap += Math.PI * 2
     expect(Math.abs(gap)).toBeLessThan(0.02)
     expect(shouldFire(drawn)).toBe(false)
+  })
+
+  it("does not arm a pull when a sideways drag drifts away from the ball", () => {
+    const cue = { x: 1.2, y: 0.7 }
+    let finger = { x: cue.x, y: cue.y + 0.45 }
+    const drawn = beginCueStroke(Math.PI / 2, finger.x, finger.y, cue.x, cue.y)
+    for (let step = 0; step < 12; step++) {
+      const next = { x: finger.x + 0.02, y: finger.y }
+      applyCueDrag(drawn, next.x - finger.x, next.y - finger.y, cue.x, cue.y, next.x, next.y)
+      finger = next
+    }
+    expect(drawn.locked).toBe(false)
+    expect(drawn.pull).toBe(0)
+    expect(shouldFire(drawn)).toBe(false)
+  })
+
+  it("restores the previous speed when a pull is cancelled", () => {
+    const armed = keepShotPower(0.46, null, 0.2)
+    expect(armed).toEqual({ power: 0.2, preview: 0.46 })
+    const held = keepShotPower(0.2, armed.preview, 0.35)
+    expect(held.preview).toBe(0.46)
+    expect(keepShotPower(held.power, held.preview, null)).toEqual({ power: 0.46, preview: null })
   })
 })

@@ -49,7 +49,11 @@ export function applyCueDrag(
   const turned = Math.abs(wrapAngle(newAim - drawn.aim))
   const prev = Math.hypot(fingerX - dx - cueX, fingerY - dy - cueY)
   const grew = dist - prev
-  if (turned > 0.12) {
+  const moved = Math.hypot(dx, dy)
+  // 1 is straight away from the ball. A sideways aim stays near 0 even when the finger drifts outward.
+  const radial = dist < 1e-4 || moved < 1e-6 ? 0 : ((fingerX - cueX) * dx + (fingerY - cueY) * dy) / (dist * moved)
+  const straight = radial > 0.85
+  if (turned > 0.12 || (!drawn.locked && !straight)) {
     drawn.aim = newAim
     drawn.travel = 0
     drawn.pull = 0
@@ -64,7 +68,7 @@ export function applyCueDrag(
         drawn.locked = true
         drawn.pull = drawn.travel
       }
-      return "pull"
+      return drawn.locked ? "pull" : "aim"
     }
     drawn.travel = 0
     return "aim"
@@ -81,4 +85,18 @@ export function applyCueDrag(
 
 export function shouldFire(drawn: CueDrag): boolean {
   return drawn.locked && drawn.pull >= FIRE_PULL
+}
+
+/**
+ * The meter follows a real backward pull. Letting go, or going back to aiming,
+ * restores the speed from before that pull.
+ */
+export function keepShotPower(
+  current: number,
+  preview: number | null,
+  shown: number | null,
+): { power: number; preview: number | null } {
+  if (shown !== null) return { power: shown, preview: preview ?? current }
+  if (preview !== null) return { power: preview, preview: null }
+  return { power: current, preview: null }
 }

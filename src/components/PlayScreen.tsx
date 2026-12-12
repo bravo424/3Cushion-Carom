@@ -9,6 +9,7 @@ import type { TableOrientation } from "@/game/drawTable"
 import { loupeCorner, type LoupeCorner } from "@/game/loupeCorner"
 import { TableAudio } from "@/audio/tableAudio"
 import { clamp, powerToSpeed, SHOT_PLAYBACK } from "@/game/constants"
+import { ARM_PULL, keepShotPower } from "@/game/cueGesture"
 import { formatThickness } from "@/game/format"
 import {
   commitShot,
@@ -52,6 +53,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const [cueBack, setCueBack] = useState(0)
   const [stroking, setStroking] = useState(false)
   const strokeToken = useRef(0)
+  const powerHold = useRef<number | null>(null)
   const narrow = useNarrow()
   const skipRef = useRef(false)
   const shotCue = useRef<BallId>(cueBallId(match.turn))
@@ -241,9 +243,15 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
           onAim={setAim}
           onPull={(meters) => {
             setCueBack(meters)
-            if (meters >= 0.02) setPower(pullToPower(meters))
+            const shown = meters >= ARM_PULL ? pullToPower(meters) : null
+            const next = keepShotPower(power, powerHold.current, shown)
+            powerHold.current = next.preview
+            setPower(next.power)
           }}
-          onShoot={(angle, nextPower, pulled) => releaseCue(angle, nextPower, pulled)}
+          onShoot={(angle, nextPower, pulled) => {
+            powerHold.current = null
+            releaseCue(angle, nextPower, pulled)
+          }}
           onPlace={(x, y) => onMatch(placeCueBall(match, x, y))}
           state={tableState}
         />
