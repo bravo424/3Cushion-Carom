@@ -42,4 +42,4 @@ npm run preview
 
 ## Sound
 
-The background pieces are original and synthesized in the browser, written in a quiet classical shape. They are not recordings from a broadcast. Ball and cushion sounds are synthesized too. Music starts after the first tap, and the header button turns it off. The choice is remembered with the rest of the save.
+Four original ballads are synthesized in the browser and chosen at random: a slow romance, a night drive, a pentatonic moon piece, and a Korean-ballad mood. They are not recordings or transcriptions of commercial songs. Ball and cushion sounds are synthesized too. Music starts after the first tap, and the header button turns it off. The choice is remembered with the rest of the save.

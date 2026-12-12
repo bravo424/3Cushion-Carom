@@ -20,7 +20,11 @@ const n = (beat: number, midi: number, beats: number, vel = 0.62, voice: Note["v
   voice,
 })
 
-/** Original salon pieces. Calm, classical in shape, not recordings from a broadcast. */
+/**
+ * Four original ballads written for this table: a slow romance, a night drive,
+ * a pentatonic moon piece, and a Korean-ballad mood. They are not the commercial
+ * songs those moods recall, and they are not recordings of those songs.
+ */
 const PIECES: Piece[] = [
   {
     bpm: 62,
@@ -75,7 +79,29 @@ const PIECES: Piece[] = [
       n(12, 45, 6, 0.28, "bass"), n(18, 40, 3, 0.26, "bass"), n(21, 45, 3, 0.3, "bass"),
     ],
   },
+  {
+    bpm: 66,
+    beats: 32,
+    notes: [
+      n(0, 65, 2, 0.5), n(2, 69, 1, 0.44), n(3, 72, 1, 0.46),
+      n(4, 70, 2, 0.48), n(6, 69, 1, 0.42), n(7, 67, 1, 0.4),
+      n(8, 65, 3, 0.5), n(11, 62, 1, 0.4),
+      n(12, 67, 2, 0.46), n(14, 69, 2, 0.44),
+      n(16, 72, 1.5, 0.5), n(17.5, 70, 0.5, 0.4), n(18, 69, 2, 0.46),
+      n(20, 65, 2, 0.48), n(22, 67, 2, 0.42),
+      n(24, 69, 1, 0.46), n(25, 67, 1, 0.42), n(26, 65, 2, 0.48),
+      n(28, 62, 4, 0.52),
+      n(0, 41, 4, 0.3, "bass"), n(4, 46, 4, 0.26, "bass"), n(8, 43, 4, 0.28, "bass"), n(12, 38, 4, 0.26, "bass"),
+      n(16, 41, 4, 0.3, "bass"), n(20, 46, 4, 0.26, "bass"), n(24, 43, 4, 0.28, "bass"), n(28, 41, 4, 0.32, "bass"),
+    ],
+  },
 ]
+
+function otherPiece(current: number): number {
+  if (PIECES.length < 2) return 0
+  const roll = Math.floor(Math.random() * (PIECES.length - 1))
+  return roll >= current ? roll + 1 : roll
+}
 
 function midiToHz(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12)
@@ -162,6 +188,7 @@ export class TableAudio {
 
   private startMusic(): void {
     if (!this.ctx || this.timer) return
+    if (this.cursor === 0) this.pieceIndex = Math.floor(Math.random() * PIECES.length)
     this.nextTime = this.ctx.currentTime + 0.08
     this.timer = window.setInterval(this.tick, 90)
     this.tick()
@@ -189,7 +216,7 @@ export class TableAudio {
       this.nextTime += beatLength * step
       if (this.cursor >= piece.beats - 0.01) {
         this.cursor = 0
-        this.pieceIndex = (this.pieceIndex + 1) % PIECES.length
+        this.pieceIndex = otherPiece(this.pieceIndex)
         this.nextTime += 0.9
         break
       }

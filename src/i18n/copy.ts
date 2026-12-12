@@ -29,12 +29,12 @@ const copy = {
   start: { ko: "대국 시작", en: "Start match" },
   startPractice: { ko: "연습 시작", en: "Start practice" },
   placeHint: {
-    ko: "내 공은 헤드라인 뒤로 끌어 놓습니다. 큐를 당겨 손을 떼면 샷입니다.",
-    en: "Drag your ball behind the head string. Pull the cue and release to shoot.",
+    ko: "내 공은 헤드라인 뒤로 끌어 놓습니다. 조준만으로는 치지 않고, 큐를 직선으로 뒤로 당겼다 놓으면 샷입니다.",
+    en: "Drag your ball behind the head string. Aiming does not shoot. Pull the cue straight back and release.",
   },
   aimHint: {
-    ko: "큐를 뒤로 당기고 손을 떼면 공이 나갑니다. 멀리 당길수록 셉니다.",
-    en: "Pull the cue back and release to shoot. A longer pull hits harder.",
+    ko: "큐를 돌려 조준하고, 당점은 언제든 옮기세요. 큐 방향으로 뒤로 당겼다 손을 뗄 때만 칩니다.",
+    en: "Swing the cue to aim, and set spin whenever you like. The ball is struck only when you pull straight back and let go.",
   },
   shoot: { ko: "치기", en: "Shoot" },
   undo: { ko: "무르기", en: "Undo" },
@@ -115,8 +115,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "세로 화면에서 칩니다. 당점은 아래 공을 스와이프하고, 큐를 뒤로 당겼다가 손을 떼면 샷이 나갑니다. 확대 원은 내 공 주변입니다.",
-    en: "Play with the table upright. Swipe the tip for spin, and pull the cue back — the shot fires when you let go. The circle magnifies your cue ball.",
+    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 당점은 오른쪽 아래에서 언제든 옮깁니다. 큐를 그 방향 그대로 뒤로 당겼다가 손을 떼야 공이 나갑니다. 확대 원은 내 공 주변입니다.",
+    en: "Play with the table upright. Moving the cue only aims. Set spin at the lower right at any time. The shot fires only when you pull the cue straight back along its own line and release. The circle magnifies your cue ball.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {

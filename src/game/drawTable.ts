@@ -30,6 +30,8 @@ export interface DrawState {
   guide: DrawBall[] | null
   cushions: number | null
   side: number
+  /** How far the cue is drawn back, in meters. Zero rests the tip against the ball. */
+  cueBack?: number
   orientation?: TableOrientation
 }
 
@@ -385,6 +387,16 @@ function drawBall(
   ctx.restore()
 }
 
+function roomBehind(x: number, y: number, dx: number, dy: number, width: number, height: number): number {
+  const margin = 3
+  let limit = Number.POSITIVE_INFINITY
+  if (dx > 0) limit = Math.min(limit, (width - margin - x) / dx)
+  else if (dx < 0) limit = Math.min(limit, (margin - x) / dx)
+  if (dy > 0) limit = Math.min(limit, (height - margin - y) / dy)
+  else if (dy < 0) limit = Math.min(limit, (margin - y) / dy)
+  return Number.isFinite(limit) ? Math.max(0, limit) : 0
+}
+
 function drawCue(
   ctx: CanvasRenderingContext2D,
   layout: TableLayout,
@@ -395,10 +407,16 @@ function drawCue(
   const { px, py } = canvasFromPhys(layout, ball.x, ball.y)
   const radius = BALL_RADIUS * scale * pixelsPerMeter(layout)
   const aim = aimOnCanvas(layout, state.aimAngle)
-  const dirx = aim.x
-  const diry = aim.y
-  const length = 78 + state.power * 150
-  const gap = radius + 8 + state.power * 86
+  const span = Math.hypot(aim.x, aim.y) || 1
+  const dirx = aim.x / span
+  const diry = aim.y / span
+  const pullPx = (state.cueBack ?? 0) * pixelsPerMeter(layout)
+  const available = roomBehind(px, py, -dirx, -diry, layout.width, layout.height)
+  const minShaft = 36
+  let gap = radius + 3 + pullPx
+  if (gap + minShaft > available) gap = Math.max(radius * 0.2, available - minShaft)
+  gap = Math.max(-radius * 0.35, gap)
+  const length = Math.max(18, Math.min(168, available - gap))
   const tipX = px - dirx * gap
   const tipY = py - diry * gap
   const endX = tipX - dirx * length
@@ -419,6 +437,15 @@ function drawCue(
   wood.addColorStop(1, "#6a3d22")
   ctx.fillStyle = wood
   ctx.fill()
+  ctx.beginPath()
+  ctx.arc(tipX, tipY, 3.2, 0, Math.PI * 2)
+  ctx.fillStyle = "#f7f1e6"
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(tipX, tipY, 3.2, 0, Math.PI * 2)
+  ctx.strokeStyle = "#2a2118"
+  ctx.lineWidth = 1.2
+  ctx.stroke()
   ctx.restore()
 }
 

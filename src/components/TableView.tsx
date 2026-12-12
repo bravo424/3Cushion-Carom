@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { BALL_RADIUS, clamp, powerToSpeed } from "@/game/constants"
+import { applyCueDrag, shouldFire, type CueDrag } from "@/game/cueGesture"
 import {
   drawLoupe,
   drawTable,
@@ -12,25 +13,29 @@ import {
 interface TableViewProps {
   state: DrawState
   disabled: boolean
-  onAim: (angle: number, power: number | null) => void
-  onShoot: (angle: number, power: number) => void
+  onAim: (angle: number) => void
+  onPull: (meters: number) => void
+  onShoot: (angle: number, power: number, pulled: number) => void
   onPlace: (x: number, y: number) => void
   onOrientation?: (orientation: TableOrientation) => void
   /** Keep the table upright even when the box around it is short. */
   forceOrientation?: TableOrientation
 }
 
-const FIRE_PULL = 0.16
-
 export function pullToPower(pull: number): number {
-  return clamp((pull - 0.03) / 0.52, 0.12, 1)
+  return clamp((pull - 0.02) / 0.42, 0.14, 1)
 }
 
-export function TableView({ state, disabled, onAim, onShoot, onPlace, onOrientation, forceOrientation }: TableViewProps) {
+interface Stroke extends CueDrag {
+  lastX: number
+  lastY: number
+}
+
+export function TableView({ state, disabled, onAim, onPull, onShoot, onPlace, onOrientation, forceOrientation }: TableViewProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const gesture = useRef<"place" | "stroke" | null>(null)
-  const stroke = useRef<{ angle: number; pull: number } | null>(null)
+  const placing = useRef(false)
+  const stroke = useRef<Stroke | null>(null)
   const [box, setBox] = useState({ w: 360, h: 520 })
   const layout = fitLayout(box.w, box.h, forceOrientation)
 
@@ -79,38 +84,50 @@ export function TableView({ state, disabled, onAim, onShoot, onPlace, onOrientat
       point &&
       cue &&
       Math.hypot(point.x - cue.x, point.y - cue.y) < BALL_RADIUS * 3.2
-    gesture.current = nearCue ? "place" : "stroke"
-    stroke.current = null
-    move(event)
+    placing.current = Boolean(nearCue)
+    stroke.current =
+      point && !nearCue
+        ? { aim: state.aimAngle, pull: 0, travel: 0, locked: false, lastX: point.x, lastY: point.y }
+        : null
+    if (nearCue) move(event)
   }
 
   function move(event: React.PointerEvent<HTMLCanvasElement>) {
     if (disabled || !event.currentTarget.hasPointerCapture(event.pointerId)) return
     const point = pointOf(event)
     if (!point) return
-    if (gesture.current === "place") {
+    if (placing.current) {
       onPlace(point.x, point.y)
       return
     }
+    const drawn = stroke.current
     const cue = state.balls.find((ball) => ball.id === state.cueId)
-    if (!cue) return
-    const dx = cue.x - point.x
-    const dy = cue.y - point.y
-    const pull = Math.hypot(dx, dy)
-    if (pull < 0.02) return
-    const angle = Math.atan2(dy, dx)
-    stroke.current = { angle, pull }
-    onAim(angle, pull >= 0.08 ? pullToPower(pull) : null)
+    if (!drawn || !cue) return
+    const dx = point.x - drawn.lastX
+    const dy = point.y - drawn.lastY
+    drawn.lastX = point.x
+    drawn.lastY = point.y
+    const phase = applyCueDrag(drawn, dx, dy, cue.x, cue.y, point.x, point.y)
+    if (phase === "aim") {
+      onAim(drawn.aim)
+      onPull(0)
+    } else {
+      onAim(drawn.aim)
+      onPull(drawn.locked ? drawn.pull : drawn.travel)
+    }
   }
 
   function finish(event: React.PointerEvent<HTMLCanvasElement>) {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
-    const drawn = gesture.current === "stroke" ? stroke.current : null
-    gesture.current = null
+    const drawn = stroke.current
+    const wasPlacing = placing.current
+    placing.current = false
     stroke.current = null
-    if (drawn && drawn.pull >= FIRE_PULL) onShoot(drawn.angle, pullToPower(drawn.pull))
+    if (wasPlacing || !drawn) return
+    if (shouldFire(drawn)) onShoot(drawn.aim, pullToPower(drawn.pull), drawn.pull)
+    else onPull(0)
   }
 
   return (

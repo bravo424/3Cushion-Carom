@@ -40,10 +40,12 @@ export function SpinPad({ side, follow, locale, disabled, compact = false, onNud
 
   return (
     <div className="space-y-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs tracking-[0.18em] text-[#e0c48a] uppercase">{t(locale, "spin")}</p>
-        <p className="text-sm text-[#f6edd8]">{formatSpin(side, follow, locale)}</p>
-      </div>
+      {compact ? null : (
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-xs tracking-[0.18em] text-[#e0c48a] uppercase">{t(locale, "spin")}</p>
+          <p className="text-sm text-[#f6edd8]">{formatSpin(side, follow, locale)}</p>
+        </div>
+      )}
       <div
         className={`relative mx-auto touch-none rounded-full border border-[#e6d3b4]/30 bg-[radial-gradient(circle_at_35%_30%,#fffdf8,#d9d0c2_55%,#9a9084)] shadow-[inset_0_0_0_10px_rgba(36,24,16,0.18)] ${compact ? "size-28" : "size-40"}`}
         onPointerDown={down}
@@ -71,6 +73,7 @@ export function SpinPad({ side, follow, locale, disabled, compact = false, onNud
           }}
         />
       </div>
+      {compact ? <p className="text-center text-[10px] text-[#f6edd8]/70">{formatSpin(side, follow, locale)}</p> : null}
       <div className={`grid grid-cols-4 gap-1.5 ${compact ? "hidden" : ""}`}>
         <Button type="button" variant="outline" disabled={disabled} onClick={() => onNudge(0, 0.035)} className="h-9">
           {locale === "ko" ? "상" : "Up"}
@@ -85,7 +88,7 @@ export function SpinPad({ side, follow, locale, disabled, compact = false, onNud
           {locale === "ko" ? "우" : "Rt"}
         </Button>
       </div>
-      <div className="flex justify-end">
+      <div className={`flex justify-end ${compact ? "hidden" : ""}`}>
         <Button type="button" variant="ghost" size="sm" disabled={disabled} onClick={onReset}>
           {t(locale, "resetSpin")}
         </Button>
