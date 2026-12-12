@@ -115,8 +115,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 당점은 오른쪽 아래에서 언제든 옮깁니다. 큐를 그 방향 그대로 뒤로 당겼다가 손을 떼야 공이 나갑니다. 확대 원은 내 공 주변입니다.",
-    en: "Play with the table upright. Moving the cue only aims. Set spin at the lower right at any time. The shot fires only when you pull the cue straight back along its own line and release. The circle magnifies your cue ball.",
+    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 당점은 오른쪽 아래에서 언제든 옮깁니다. 큐를 그 방향 그대로 뒤로 당겼다가 손을 떼야 공이 나갑니다. 왼쪽 아래 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다.",
+    en: "Play with the table upright. Moving the cue only aims. Set spin at the lower right at any time. The shot fires only when you pull the cue straight back along its own line and release. The circle at the lower left magnifies the ball the cue is aimed at, and the white ring is the thickness.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {

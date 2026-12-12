@@ -1,4 +1,4 @@
-import { BALL_RADIUS, HEAD_X, TABLE_LENGTH, TABLE_WIDTH } from "./constants"
+import { BALL_DIAMETER, BALL_RADIUS, HEAD_X, TABLE_LENGTH, TABLE_WIDTH } from "./constants"
 import type { BallId } from "./types"
 
 export type TableOrientation = "portrait" | "landscape"
@@ -449,25 +449,99 @@ function drawCue(
   ctx.restore()
 }
 
-/** Magnified view of the cue ball, drawn into its own square canvas so it never covers the cloth. */
+/**
+ * The object ball the cue is looking at. A ball on the aim line wins, and a
+ * near miss still counts so the thickness can be opened up from a haircut.
+ */
+export function ballInAim(balls: DrawBall[], cueId: BallId, angle: number): DrawBall | null {
+  const cue = balls.find((ball) => ball.id === cueId)
+  if (!cue) return null
+  const ax = Math.cos(angle)
+  const ay = Math.sin(angle)
+  let best: { ball: DrawBall; along: number; lateral: number } | null = null
+  for (const ball of balls) {
+    if (ball.id === cueId) continue
+    const dx = ball.x - cue.x
+    const dy = ball.y - cue.y
+    const along = dx * ax + dy * ay
+    if (along < BALL_DIAMETER * 0.4) continue
+    const lateral = Math.abs(-ay * dx + ax * dy)
+    if (lateral > BALL_DIAMETER * 1.75) continue
+    if (!best) {
+      best = { ball, along, lateral }
+      continue
+    }
+    const bestHit = best.lateral <= BALL_DIAMETER
+    const hit = lateral <= BALL_DIAMETER
+    const nearerHit = hit && (!bestHit || along < best.along)
+    const nearerMiss = !hit && !bestHit && (lateral < best.lateral - 0.001 || (Math.abs(lateral - best.lateral) <= 0.001 && along < best.along))
+    if (nearerHit || nearerMiss) best = { ball, along, lateral }
+  }
+  return best?.ball ?? null
+}
+
+/** Where the cue ball sits on the aim line when it meets, or lines up with, the target. */
+function ghostOnAim(cue: DrawBall, target: DrawBall, angle: number): { x: number; y: number } | null {
+  const ax = Math.cos(angle)
+  const ay = Math.sin(angle)
+  const dx = target.x - cue.x
+  const dy = target.y - cue.y
+  const along = dx * ax + dy * ay
+  const lateral = -ay * dx + ax * dy
+  if (Math.abs(lateral) >= BALL_DIAMETER) {
+    return { x: cue.x + ax * along, y: cue.y + ay * along }
+  }
+  const gap = Math.sqrt(BALL_DIAMETER * BALL_DIAMETER - lateral * lateral)
+  const travel = along - gap
+  if (travel < BALL_RADIUS * 0.2) return null
+  return { x: cue.x + ax * travel, y: cue.y + ay * travel }
+}
+
+/** Magnified view of the ball the cue is aimed at, with the cue ball drawn where it will meet it. */
 export function drawLoupe(ctx: CanvasRenderingContext2D, size: number, state: DrawState): void {
   const layout = computeLayout(960, state.orientation ?? "landscape")
   const cue = state.balls.find((ball) => ball.id === state.cueId)
+  const target = cue && state.showCue ? ballInAim(state.balls, state.cueId, state.aimAngle) : null
+  const focus = target ?? cue
   ctx.clearRect(0, 0, size, size)
   ctx.save()
   ctx.beginPath()
   ctx.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2)
   ctx.fillStyle = "#0c4e30"
   ctx.fill()
-  if (cue) {
+  if (focus && cue) {
     ctx.beginPath()
     ctx.arc(size / 2, size / 2, size / 2 - 3, 0, Math.PI * 2)
     ctx.clip()
-    const center = canvasFromPhys(layout, cue.x, cue.y)
+    const center = canvasFromPhys(layout, focus.x, focus.y)
+    const ppm = pixelsPerMeter(layout)
+    const view = (target ? BALL_DIAMETER * 3.7 : BALL_DIAMETER * 2.5) * ppm
+    const zoom = (size * 0.9) / view
     ctx.translate(size / 2, size / 2)
-    ctx.scale(3.3, 3.3)
+    ctx.scale(zoom, zoom)
     ctx.translate(-center.px, -center.py)
-    drawWorld(ctx, layout, { ...state, cushions: null }, VISUAL_SCALE)
+    drawWorld(ctx, layout, { ...state, cushions: null, guide: null }, VISUAL_SCALE)
+    const aim = aimOnCanvas(layout, state.aimAngle)
+    ctx.beginPath()
+    ctx.moveTo(center.px - aim.x * 240, center.py - aim.y * 240)
+    ctx.lineTo(center.px + aim.x * 240, center.py + aim.y * 240)
+    ctx.strokeStyle = "rgba(246, 237, 216, 0.85)"
+    ctx.lineWidth = 1.4
+    ctx.stroke()
+    if (target) {
+      const ghost = ghostOnAim(cue, target, state.aimAngle)
+      if (ghost) {
+        const at = canvasFromPhys(layout, ghost.x, ghost.y)
+        const radius = BALL_RADIUS * VISUAL_SCALE * ppm
+        ctx.beginPath()
+        ctx.arc(at.px, at.py, radius, 0, Math.PI * 2)
+        ctx.fillStyle = "rgba(255, 253, 248, 0.28)"
+        ctx.fill()
+        ctx.lineWidth = 1.7
+        ctx.strokeStyle = "#f6edd8"
+        ctx.stroke()
+      }
+    }
   }
   ctx.restore()
   ctx.beginPath()

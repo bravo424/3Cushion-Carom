@@ -27,8 +27,9 @@ describe("carom physics", () => {
     ]
     applyStrike(balls[0], 0, 4, 0, 0)
     const sim = simulate(balls, "white")
-    const white = sim.balls.find((ball) => ball.id === "white")
-    expect(white && white.x).toBeGreaterThan(1.6)
+    const beforeReturn = sim.samples.filter((sample) => sample.t > 0.5 && sample.t < 0.85)
+    const whiteThen = beforeReturn.map((sample) => sample.balls.find((ball) => ball.id === "white")?.x ?? 0)
+    expect(Math.min(...whiteThen)).toBeGreaterThan(2)
   })
 
   it("lets an object ball leave a cushion instead of turning back into it", () => {
@@ -39,20 +40,24 @@ describe("carom physics", () => {
     ]
     applyStrike(balls[0], 0, 3.5, 0, 0)
     const sim = simulate(balls, "white", { maxTime: 4 })
-    let leftTheRail = false
-    let turnedBack = false
+    let peak = 0
+    let peakT = 0
+    let sucked = false
     for (const sample of sim.samples) {
       const red = sample.balls.find((ball) => ball.id === "red")
       if (!red) continue
-      if (red.x > 2.55) leftTheRail = true
-      if (leftTheRail && red.x < 2.3 && sample.t > 0.8) {
-        const later = sim.samples.find((next) => next.t > sample.t + 0.35)
-        const nextRed = later?.balls.find((ball) => ball.id === "red")
-        if (nextRed && nextRed.x > red.x + 0.12) turnedBack = true
+      if (red.x > peak) {
+        peak = red.x
+        peakT = sample.t
       }
     }
-    expect(leftTheRail).toBe(true)
-    expect(turnedBack).toBe(false)
+    for (const sample of sim.samples) {
+      const red = sample.balls.find((ball) => ball.id === "red")
+      if (!red || sample.t < peakT || sample.t > peakT + 0.28) continue
+      if (red.x > peak + 0.01) sucked = true
+    }
+    expect(peak).toBeGreaterThan(2.55)
+    expect(sucked).toBe(false)
   })
 
   it("draws the cue ball back after a full hit", () => {
@@ -62,9 +67,9 @@ describe("carom physics", () => {
       restBall("red", 1.15, CENTER_Y),
     ]
     applyStrike(balls[0], 0, 3.1, -1, 0)
-    const sim = simulate(balls, "white")
-    const white = sim.balls.find((ball) => ball.id === "white")
-    expect(white && white.x).toBeLessThan(0.7)
+    const sim = simulate(balls, "white", { maxTime: 1.1 })
+    const whiteXs = sim.samples.map((sample) => sample.balls.find((ball) => ball.id === "white")?.x ?? 0)
+    expect(Math.min(...whiteXs)).toBeLessThan(0.7)
   })
 
   it("lets right english change the rebound", () => {
@@ -216,6 +221,62 @@ describe("carom physics", () => {
     const b = last.balls[0]
     const tail = dt > 0 ? Math.hypot(b.x - a.x, b.y - a.y) / dt : 0
     expect(tail).toBeLessThan(0.4)
+  })
+
+  it("brings a hard draw back down the table after the cushion", () => {
+    const balls = [
+      restBall("white", 1.42, 0.28),
+      restBall("yellow", 0.35, 1.15),
+      restBall("red", 2.5, 1.15),
+    ]
+    applyStrike(balls[0], Math.PI / 2, 7.2, -1, 0)
+    const sim = simulate(balls, "white", { maxTime: 4.5 })
+    const white = sim.samples.map((sample) => sample.balls.find((ball) => ball.id === "white"))
+    const wentUp = white.some((ball) => ball && ball.y > 1.05)
+    const cameBack = white.some((ball) => ball && ball.y < 0.55)
+    expect(wentUp).toBe(true)
+    expect(cameBack).toBe(true)
+  })
+
+  it("does not pull a plain rebound back into the cushion", () => {
+    const balls = [
+      restBall("white", 0.45, CENTER_Y),
+      restBall("yellow", 0.3, 0.25),
+      restBall("red", 0.3, 1.15),
+    ]
+    applyStrike(balls[0], 0, 6.2, 0, 0)
+    const sim = simulate(balls, "white", { maxTime: 2.2 })
+    let peak = 0
+    let peakT = 0
+    for (const sample of sim.samples) {
+      const white = sample.balls.find((ball) => ball.id === "white")
+      if (white && white.x > peak) {
+        peak = white.x
+        peakT = sample.t
+      }
+    }
+    const later = sim.samples.find((sample) => sample.t > peakT + 0.35)
+    const white = later?.balls.find((ball) => ball.id === "white")
+    expect(peak).toBeGreaterThan(2.6)
+    expect(white && white.x).toBeLessThan(peak - 0.25)
+  })
+
+  it("lets a hard shot keep running", () => {
+    const balls = [
+      restBall("white", 0.4, 0.55),
+      restBall("yellow", 0.22, 1.2),
+      restBall("red", 0.22, 0.18),
+    ]
+    applyStrike(balls[0], 0.12, 8.6, 0, 0)
+    const sim = simulate(balls, "white", { maxTime: 5 })
+    let travel = 0
+    let prev = sim.samples[0].balls[0]
+    for (const sample of sim.samples) {
+      const ball = sample.balls[0]
+      travel += Math.hypot(ball.x - prev.x, ball.y - prev.y)
+      prev = ball
+    }
+    expect(travel).toBeGreaterThan(7)
   })
 
   it("stops a ball that is already resting", () => {

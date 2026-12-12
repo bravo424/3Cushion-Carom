@@ -52,7 +52,7 @@ export function applyStrike(
   ball.vy = ay * speed
   const R = BALL_RADIUS
   // A center hit leaves the ball sliding. Follow and draw add topspin or backspin on top of that.
-  const extra = followAmt * speed * 1.7
+  const extra = followAmt * speed * 2.05
   ball.wy = (extra * ax) / R
   ball.wx = -(extra * ay) / R
   // Positive wz is counter-clockwise from above: right english, so a head-on rail throws to the shooter's right.
@@ -161,18 +161,38 @@ function headingInto(ball: BallState, rail: Rail): boolean {
   return ball.vx * n.x + ball.vy * n.y < -0.015
 }
 
+/** Speed the cloth spin is trying to roll at, along the ball's current heading. */
+function spinAlong(ball: BallState): number {
+  const speed = Math.hypot(ball.vx, ball.vy)
+  if (speed < 1e-4) return 0
+  const preferX = BALL_RADIUS * ball.wy
+  const preferY = -BALL_RADIUS * ball.wx
+  return (preferX * ball.vx + preferY * ball.vy) / speed
+}
+
+function setSpinAlong(ball: BallState, along: number, dirX: number, dirY: number): void {
+  const span = Math.hypot(dirX, dirY)
+  if (span < 1e-4) {
+    ball.wx = 0
+    ball.wy = 0
+    return
+  }
+  ball.wy = (along * dirX) / (span * BALL_RADIUS)
+  ball.wx = -(along * dirY) / (span * BALL_RADIUS)
+}
+
 /**
  * Reflect off a cushion. Returns false when the ball is already leaving.
- * A ball that has already hit another ball rebounds shorter, so it does not
- * race back and strike the cue ball as if the shot had been a draw.
+ * Follow that matched the incoming run is retied to the outgoing run, so a
+ * cushion cannot turn it into a draw. Backspin the player put on the ball stays.
  */
-function bounce(ball: BallState, rail: Rail, lively = true): boolean {
+function bounce(ball: BallState, rail: Rail): boolean {
   const n = normalOf(rail)
   const vn = ball.vx * n.x + ball.vy * n.y
   if (vn >= -0.012) return false
+  const alongIn = spinAlong(ball)
   const R = BALL_RADIUS
-  const rest = lively ? REST_CUSHION : 0.38
-  const Jn = -(1 + rest) * vn
+  const Jn = -(1 + REST_CUSHION) * vn
   const tx = -n.y
   const ty = n.x
   const rx = -n.x * R
@@ -187,10 +207,9 @@ function bounce(ball: BallState, rail: Rail, lively = true): boolean {
   ball.vx += Jn * n.x + Jt * tx
   ball.vy += Jn * n.y + Jt * ty
   ball.wz += (-R * Jt) / INERTIA
-  // The roll that belonged to the incoming direction must not survive the bounce.
-  // Left in place, it is backspin on the way out and drags the ball back off the cushion.
-  ball.wy = ball.vx / R
-  ball.wx = -ball.vy / R
+  const speedOut = Math.hypot(ball.vx, ball.vy)
+  const kept = alongIn < -0.04 ? clamp(alongIn, -4.6, 0) : speedOut
+  setSpinAlong(ball, kept, ball.vx, ball.vy)
   const skin = 0.0004
   if (rail === "left") ball.x = Math.max(ball.x, BALL_RADIUS + skin)
   if (rail === "right") ball.x = Math.min(ball.x, TABLE_LENGTH - BALL_RADIUS - skin)
@@ -243,9 +262,8 @@ function resolveBalls(a: BallState, b: BallState): void {
 }
 
 /**
- * Keep follow and draw, and drop the sideways roll that makes a ball swerve
- * after its direction changes. A nearly stopped ball keeps its spin so a
- * draw can still bring it back.
+ * Keep follow and draw along the line of travel, and drop the sideways roll
+ * that makes a ball swerve after its direction changes.
  */
 function reconcileSpin(ball: BallState, prevVx: number, prevVy: number): void {
   const R = BALL_RADIUS
@@ -253,30 +271,17 @@ function reconcileSpin(ball: BallState, prevVx: number, prevVy: number): void {
   const prev = Math.hypot(prevVx, prevVy)
   const preferX = R * ball.wy
   const preferY = -R * ball.wx
-  if (speed < 0.45 && prev > 0.15) {
-    const tx = prevVx / prev
-    const ty = prevVy / prev
-    const along = preferX * tx + preferY * ty
-    // A plain rolling hit may creep forward. A draw keeps its backspin.
-    // Neither is allowed to turn into a long reverse run.
-    const kept = along >= 0 ? clamp(along * 0.16, 0, 0.7) : clamp(along, -2.6, 0)
-    ball.wy = (kept * tx) / R
-    ball.wx = -(kept * ty) / R
-    return
-  }
   const prefer = Math.hypot(preferX, preferY)
-  if (prefer < 0.2 || speed < 1e-4) return
-  const align = (preferX * ball.vx + preferY * ball.vy) / (prefer * speed)
-  if (align < 0.45) {
-    ball.wy = ball.vx / R
-    ball.wx = -ball.vy / R
+  if (prev < 0.05 && prefer < 0.2) return
+  const along = prev > 1e-4 ? (preferX * prevVx + preferY * prevVy) / prev : 0
+  if (speed < 0.12) {
+    const kept = along < 0 ? clamp(along, -4.6, 0) : clamp(along * 0.18, 0, 0.55)
+    setSpinAlong(ball, kept, prevVx, prevVy)
     return
   }
-  const forward = preferX * (ball.vx / speed) + preferY * (ball.vy / speed)
-  const excess = clamp(forward - speed, -0.45, 0.8)
-  const target = Math.max(0.05, speed + excess)
-  ball.wy = (target * ball.vx) / (speed * R)
-  ball.wx = -(target * ball.vy) / (speed * R)
+  const extraFollow = along > prev ? (along - prev) * 0.45 : 0
+  const kept = along < 0 ? clamp(along, -4.6, 0) : Math.min(speed + extraFollow, speed + 0.7)
+  setSpinAlong(ball, kept, ball.vx, ball.vy)
 }
 
 function separate(balls: BallState[]): void {
@@ -359,7 +364,6 @@ export function simulate(
   let thickness: number | null = null
   let secondReached = false
   let stagnant = 0
-  const hasPlayed = new Set<BallId>()
 
   const remember = () => {
     samples.push({
@@ -410,8 +414,6 @@ export function simulate(
       const other = cue == null ? null : cue === a ? b : a
       if (cue && other && thickness === null) thickness = thicknessOf(cue, other)
       resolveBalls(a, b)
-      hasPlayed.add(a.id)
-      hasPlayed.add(b.id)
       if (cue && other && !ballsHit.includes(other.id)) {
         ballsHit.push(other.id)
         events.push({
@@ -433,12 +435,12 @@ export function simulate(
     } else if (hit?.kind === "rail") {
       const ball = balls[hit.i]
       const speed = Math.hypot(ball.vx, ball.vy)
-      const primary = bounce(ball, hit.rail, !hasPlayed.has(ball.id))
+      const primary = bounce(ball, hit.rail)
       let added = primary ? 1 : 0
       if (primary) {
         for (const other of partnerRails(hit.rail)) {
           if (closeToRail(ball, other) && headingInto(ball, other)) {
-            if (bounce(ball, other, !hasPlayed.has(ball.id))) added = 2
+            if (bounce(ball, other)) added = 2
           }
         }
       }

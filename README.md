@@ -12,7 +12,7 @@ White is player 1. Yellow is player 2. Red is the object ball. A point requires 
 - Swipe the round tip for spin. Up is follow, down is draw, left and right are side english. On a wide screen the buttons under it nudge one step. Arrows do the same.
 - On a wide screen, the bar under the table nudges the aim. On a keyboard, `A` and `D` do the same, and space shoots the current aim.
 - The dashed line is the path for the current speed and spin, including cushion english. Turn **Guide** off if you want the diamonds only.
-- The loupe beside the table magnifies the cue ball.
+- The circle at the lower left magnifies the ball the cue is aimed at. The pale ring is where the cue ball will meet it, so a thin hit and a full hit read differently.
 - **Undo** takes back the last shot, including the one that ended the match.
 - Before the break, drag your cue ball anywhere in the baulk, behind the head string.
 

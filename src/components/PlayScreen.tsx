@@ -270,7 +270,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
               </Button>
             ) : null}
           </div>
-          <LoupeView size={narrow ? 64 : 112} state={{ ...tableState, cushions: null }} />
+          <LoupeView size={narrow ? 112 : 148} state={{ ...tableState, cushions: null }} />
         </div>
         <div className="absolute right-2 bottom-[max(0.4rem,env(safe-area-inset-bottom))] z-20 w-28">
           <SpinPad
