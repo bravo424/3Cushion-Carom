@@ -10,6 +10,7 @@ import {
   MU_SLIDE,
   REST_BALL,
   REST_CUSHION,
+  ROLL_DRAG,
   SAMPLE_DT,
   SIM_DT,
   STOP_SPEED,
@@ -43,7 +44,8 @@ export function applyStrike(
 ): void {
   const followAmt = clamp(follow, -1, 1)
   const sideAmt = clamp(side, -1, 1)
-  const squirt = -sideAmt * 0.02
+  // Right english throws the cue ball slightly to the shooter's left.
+  const squirt = sideAmt * 0.012
   const ax = Math.cos(angle + squirt)
   const ay = Math.sin(angle + squirt)
   ball.vx = ax * speed
@@ -53,7 +55,8 @@ export function applyStrike(
   const extra = followAmt * speed * 1.7
   ball.wy = (extra * ax) / R
   ball.wx = -(extra * ay) / R
-  ball.wz = -sideAmt * (speed / R) * 0.85
+  // Positive wz is counter-clockwise from above: right english, so a head-on rail throws to the shooter's right.
+  ball.wz = sideAmt * (speed / R) * 0.62
 }
 
 function normalOf(rail: Rail): { x: number; y: number } {
@@ -90,7 +93,8 @@ function applyCloth(ball: BallState, dt: number): void {
   } else {
     const speed = Math.hypot(ball.vx, ball.vy)
     if (speed > 0) {
-      const decel = Math.min(MU_ROLL * GRAVITY * dt, speed)
+      const drag = MU_ROLL * GRAVITY + ROLL_DRAG * speed
+      const decel = Math.min(drag * dt, speed)
       ball.vx -= (ball.vx / speed) * decel
       ball.vy -= (ball.vy / speed) * decel
     }
@@ -405,7 +409,8 @@ export function simulate(
         separate(balls)
         for (const ball of balls) {
           clampInside(ball)
-          if (Math.hypot(ball.vx, ball.vy) < 0.2) {
+          // A grazed cushion used to zero anything under 0.2 m/s, which chopped the end of the roll.
+          if (Math.hypot(ball.vx, ball.vy) < STOP_SPEED) {
             ball.vx = 0
             ball.vy = 0
             ball.wx = 0

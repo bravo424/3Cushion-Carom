@@ -29,12 +29,12 @@ const copy = {
   start: { ko: "대국 시작", en: "Start match" },
   startPractice: { ko: "연습 시작", en: "Start practice" },
   placeHint: {
-    ko: "브레이크 전에는 내 공을 끌어 흰 선 뒤에 놓습니다. 천의 다른 곳을 끌면 조준입니다.",
-    en: "Before the break, drag your ball to place it behind the head string. Drag anywhere else to aim.",
+    ko: "내 공은 헤드라인 뒤로 끌어 놓습니다. 큐를 당겨 손을 떼면 샷입니다.",
+    en: "Drag your ball behind the head string. Pull the cue and release to shoot.",
   },
   aimHint: {
-    ko: "테이블을 끌어 방향과 세기를 정합니다. 놓은 뒤에는 유지되고, 치기를 눌러야 공이 나갑니다.",
-    en: "Drag on the table to set direction and speed. It stays put until you press Shoot.",
+    ko: "큐를 뒤로 당기고 손을 떼면 공이 나갑니다. 멀리 당길수록 셉니다.",
+    en: "Pull the cue back and release to shoot. A longer pull hits harder.",
   },
   shoot: { ko: "치기", en: "Shoot" },
   undo: { ko: "무르기", en: "Undo" },
@@ -95,8 +95,8 @@ const copy = {
   leave: { ko: "나가기", en: "Leave" },
   to: { ko: "대", en: "–" },
   spinHint: {
-    ko: "패드 위를 천천히 밀면 당점이 조금만 움직입니다. 위가 상회전, 아래가 하회전입니다.",
-    en: "A slow swipe on the pad moves the tip a little. Up is follow, down is draw.",
+    ko: "당점 공을 손가락으로 스와이프합니다. 위가 상회전, 아래가 하회전, 좌우가 옆회전입니다.",
+    en: "Swipe the tip with a finger. Up is follow, down is draw, left and right are side.",
   },
   fineHint: { ko: "좌우로 천천히 밀어 각도를 조금씩 바꿉니다.", en: "Drag slowly left or right to nudge the angle." },
   guideHint: {
@@ -115,8 +115,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "테이블 드래그는 방향과 세기, 아래 막대는 미세 조준, 둥근 패드는 당점입니다. 실수로 나가지 않도록 치기 버튼을 눌러야 샷이 나갑니다. 왼쪽 아래 원은 내 공 주변을 확대한 것입니다.",
-    en: "Drag the table for direction and speed, the bar for fine aim, and the round pad for spin. Nothing shoots until you press the button. The circle at the lower left magnifies your cue ball.",
+    ko: "세로 화면에서 칩니다. 당점은 아래 공을 스와이프하고, 큐를 뒤로 당겼다가 손을 떼면 샷이 나갑니다. 확대 원은 내 공 주변입니다.",
+    en: "Play with the table upright. Swipe the tip for spin, and pull the cue back — the shot fires when you let go. The circle magnifies your cue ball.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {

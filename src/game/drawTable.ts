@@ -1,7 +1,10 @@
 import { BALL_RADIUS, HEAD_X, TABLE_LENGTH, TABLE_WIDTH } from "./constants"
 import type { BallId } from "./types"
 
+export type TableOrientation = "portrait" | "landscape"
+
 export interface TableLayout {
+  orientation: TableOrientation
   rail: number
   feltX: number
   feltY: number
@@ -27,6 +30,7 @@ export interface DrawState {
   guide: DrawBall[] | null
   cushions: number | null
   side: number
+  orientation?: TableOrientation
 }
 
 const VISUAL_SCALE = 1.38
@@ -54,12 +58,31 @@ function clothGrain(): HTMLCanvasElement | null {
   return grain
 }
 
-export function computeLayout(width: number): TableLayout {
+function railFor(span: number): number {
+  return Math.min(34, Math.max(14, span * 0.045))
+}
+
+export function computeLayout(width: number, orientation: TableOrientation = "landscape"): TableLayout {
   const safe = Math.max(280, width)
-  const rail = Math.min(36, Math.max(18, safe * 0.042))
+  const rail = railFor(safe)
+  if (orientation === "portrait") {
+    const feltW = safe - rail * 2
+    const feltH = feltW * (TABLE_LENGTH / TABLE_WIDTH)
+    return {
+      orientation,
+      rail,
+      feltX: rail,
+      feltY: rail,
+      feltW,
+      feltH,
+      width: safe,
+      height: feltH + rail * 2,
+    }
+  }
   const feltW = safe - rail * 2
   const feltH = feltW * (TABLE_WIDTH / TABLE_LENGTH)
   return {
+    orientation,
     rail,
     feltX: rail,
     feltY: rail,
@@ -70,7 +93,55 @@ export function computeLayout(width: number): TableLayout {
   }
 }
 
+/** Fit the table inside a box. A tall box, or a forced portrait, stands the table up with the head cushion at the bottom. */
+export function fitLayout(maxWidth: number, maxHeight: number, orientation?: TableOrientation): TableLayout {
+  const width = Math.max(160, maxWidth)
+  const height = Math.max(160, maxHeight)
+  const portrait = orientation ? orientation === "portrait" : height > width * 1.08
+  const rail = railFor(Math.min(width, height))
+  if (portrait) {
+    let feltW = width - rail * 2
+    let feltH = feltW * (TABLE_LENGTH / TABLE_WIDTH)
+    if (feltH > height - rail * 2) {
+      feltH = height - rail * 2
+      feltW = feltH * (TABLE_WIDTH / TABLE_LENGTH)
+    }
+    return {
+      orientation: "portrait",
+      rail,
+      feltX: rail,
+      feltY: rail,
+      feltW,
+      feltH,
+      width: feltW + rail * 2,
+      height: feltH + rail * 2,
+    }
+  }
+  let feltW = width - rail * 2
+  let feltH = feltW * (TABLE_WIDTH / TABLE_LENGTH)
+  if (feltH > height - rail * 2) {
+    feltH = height - rail * 2
+    feltW = feltH * (TABLE_LENGTH / TABLE_WIDTH)
+  }
+  return {
+    orientation: "landscape",
+    rail,
+    feltX: rail,
+    feltY: rail,
+    feltW,
+    feltH,
+    width: feltW + rail * 2,
+    height: feltH + rail * 2,
+  }
+}
+
 export function canvasFromPhys(layout: TableLayout, x: number, y: number): { px: number; py: number } {
+  if (layout.orientation === "portrait") {
+    return {
+      px: layout.feltX + (y / TABLE_WIDTH) * layout.feltW,
+      py: layout.feltY + (x / TABLE_LENGTH) * layout.feltH,
+    }
+  }
   return {
     px: layout.feltX + (x / TABLE_LENGTH) * layout.feltW,
     py: layout.feltY + (1 - y / TABLE_WIDTH) * layout.feltH,
@@ -78,10 +149,28 @@ export function canvasFromPhys(layout: TableLayout, x: number, y: number): { px:
 }
 
 export function physFromCanvas(layout: TableLayout, px: number, py: number): { x: number; y: number } {
+  if (layout.orientation === "portrait") {
+    return {
+      x: ((py - layout.feltY) / layout.feltH) * TABLE_LENGTH,
+      y: ((px - layout.feltX) / layout.feltW) * TABLE_WIDTH,
+    }
+  }
   return {
     x: ((px - layout.feltX) / layout.feltW) * TABLE_LENGTH,
     y: (1 - (py - layout.feltY) / layout.feltH) * TABLE_WIDTH,
   }
+}
+
+/** Shot direction in canvas pixels, y down. */
+export function aimOnCanvas(layout: TableLayout, angle: number): { x: number; y: number } {
+  const ax = Math.cos(angle)
+  const ay = Math.sin(angle)
+  if (layout.orientation === "portrait") return { x: ay, y: ax }
+  return { x: ax, y: -ay }
+}
+
+function pixelsPerMeter(layout: TableLayout): number {
+  return layout.orientation === "portrait" ? layout.feltH / TABLE_LENGTH : layout.feltW / TABLE_LENGTH
 }
 
 function round(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
@@ -127,13 +216,16 @@ function drawWorld(ctx: CanvasRenderingContext2D, layout: TableLayout, state: Dr
   ctx.strokeRect(rail * 0.45, rail * 0.45, width - rail * 0.9, height - rail * 0.9)
   const diamondSize = Math.max(3.5, rail * 0.16)
   ctx.fillStyle = "#f3e6cf"
-  for (let i = 1; i <= 7; i++) {
-    const x = feltX + (i / 8) * feltW
+  const longAcross = layout.orientation === "portrait"
+  const longCount = longAcross ? 3 : 7
+  const shortCount = longAcross ? 7 : 3
+  for (let i = 1; i <= longCount; i++) {
+    const x = feltX + (i / (longCount + 1)) * feltW
     diamond(ctx, x, rail * 0.48, diamondSize)
     diamond(ctx, x, height - rail * 0.48, diamondSize)
   }
-  for (let i = 1; i <= 3; i++) {
-    const y = feltY + (i / 4) * feltH
+  for (let i = 1; i <= shortCount; i++) {
+    const y = feltY + (i / (shortCount + 1)) * feltH
     diamond(ctx, rail * 0.48, y, diamondSize)
     diamond(ctx, width - rail * 0.48, y, diamondSize)
   }
@@ -164,23 +256,31 @@ function drawWorld(ctx: CanvasRenderingContext2D, layout: TableLayout, state: Dr
     ctx.restore()
   }
 
+  const headLine = canvasFromPhys(layout, HEAD_X, 0)
   if (state.placing) {
-    const head = canvasFromPhys(layout, HEAD_X, TABLE_WIDTH)
     ctx.save()
     ctx.beginPath()
-    ctx.rect(head.px, feltY, feltX + feltW - head.px, feltH)
+    if (layout.orientation === "portrait") {
+      ctx.rect(feltX, headLine.py, feltW, feltY + feltH - headLine.py)
+    } else {
+      ctx.rect(headLine.px, feltY, feltX + feltW - headLine.px, feltH)
+    }
     ctx.clip()
     ctx.fillStyle = "rgba(255, 236, 200, 0.08)"
-    ctx.fillRect(head.px, feltY, feltW, feltH)
+    ctx.fillRect(feltX, feltY, feltW, feltH)
     ctx.restore()
   }
 
-  const headLine = canvasFromPhys(layout, HEAD_X, 0)
   ctx.strokeStyle = "rgba(244, 236, 220, 0.35)"
   ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.moveTo(headLine.px, feltY + 6)
-  ctx.lineTo(headLine.px, feltY + feltH - 6)
+  if (layout.orientation === "portrait") {
+    ctx.moveTo(feltX + 6, headLine.py)
+    ctx.lineTo(feltX + feltW - 6, headLine.py)
+  } else {
+    ctx.moveTo(headLine.px, feltY + 6)
+    ctx.lineTo(headLine.px, feltY + feltH - 6)
+  }
   ctx.stroke()
 
   for (const spotX of [TABLE_LENGTH * 0.25, TABLE_LENGTH * 0.5, TABLE_LENGTH * 0.75]) {
@@ -246,7 +346,7 @@ function drawBall(
   state: DrawState,
 ): void {
   const { px, py } = canvasFromPhys(layout, ball.x, ball.y)
-  const radius = ((BALL_RADIUS * scale) / TABLE_LENGTH) * layout.feltW
+  const radius = BALL_RADIUS * scale * pixelsPerMeter(layout)
   ctx.save()
   ctx.translate(px, py)
   ctx.fillStyle = "rgba(0,0,0,0.28)"
@@ -274,10 +374,9 @@ function drawBall(
   ctx.fill()
 
   if (ball.id === state.cueId && state.showCue && Math.abs(state.side) > 0.04) {
-    const dirx = Math.cos(state.aimAngle)
-    const diry = -Math.sin(state.aimAngle)
-    const rx = -diry
-    const ry = dirx
+    const aim = aimOnCanvas(layout, state.aimAngle)
+    const rx = -aim.y
+    const ry = aim.x
     ctx.beginPath()
     ctx.arc(rx * state.side * radius * 0.55, ry * state.side * radius * 0.55, Math.max(1.5, radius * 0.16), 0, Math.PI * 2)
     ctx.fillStyle = "#8d1d1a"
@@ -294,11 +393,12 @@ function drawCue(
   scale: number,
 ): void {
   const { px, py } = canvasFromPhys(layout, ball.x, ball.y)
-  const radius = ((BALL_RADIUS * scale) / TABLE_LENGTH) * layout.feltW
-  const dirx = Math.cos(state.aimAngle)
-  const diry = -Math.sin(state.aimAngle)
-  const length = 64 + state.power * 130
-  const gap = radius + 7 + (1 - state.power) * 16
+  const radius = BALL_RADIUS * scale * pixelsPerMeter(layout)
+  const aim = aimOnCanvas(layout, state.aimAngle)
+  const dirx = aim.x
+  const diry = aim.y
+  const length = 78 + state.power * 150
+  const gap = radius + 8 + state.power * 86
   const tipX = px - dirx * gap
   const tipY = py - diry * gap
   const endX = tipX - dirx * length
@@ -324,7 +424,7 @@ function drawCue(
 
 /** Magnified view of the cue ball, drawn into its own square canvas so it never covers the cloth. */
 export function drawLoupe(ctx: CanvasRenderingContext2D, size: number, state: DrawState): void {
-  const layout = computeLayout(960)
+  const layout = computeLayout(960, state.orientation ?? "landscape")
   const cue = state.balls.find((ball) => ball.id === state.cueId)
   ctx.clearRect(0, 0, size, size)
   ctx.save()

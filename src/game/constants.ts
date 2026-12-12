@@ -6,10 +6,13 @@ export const BALL_DIAMETER = 0.0615
 export const BALL_RADIUS = BALL_DIAMETER / 2
 
 export const GRAVITY = 9.81
-export const MU_SLIDE = 0.2
-export const MU_ROLL = 0.05
+export const MU_SLIDE = 0.17
+/** Rolling resistance. Kept small so the ball coasts instead of dying. */
+export const MU_ROLL = 0.016
+/** Extra drag while rolling, per (m/s). Bleeds a hard shot without clipping the last roll. */
+export const ROLL_DRAG = 0.38
 export const REST_BALL = 0.96
-export const REST_CUSHION = 0.74
+export const REST_CUSHION = 0.83
 export const MU_CUSHION = 0.28
 export const MU_BALL = 0.045
 
@@ -22,8 +25,8 @@ export const FOOT_SPOT_X = TABLE_LENGTH * 0.25
 export const CENTER_X = TABLE_LENGTH * 0.5
 export const CENTER_Y = TABLE_WIDTH * 0.5
 
-export const STOP_SPEED = 0.022
-export const MAX_SIM_TIME = 14
+export const STOP_SPEED = 0.018
+export const MAX_SIM_TIME = 18
 export const SIM_DT = 1 / 240
 export const SAMPLE_DT = 1 / 60
 

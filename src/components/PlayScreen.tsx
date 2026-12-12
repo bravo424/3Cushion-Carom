@@ -6,6 +6,7 @@ import { Switch } from "@/components/ui/switch"
 import { Frame } from "@/components/Frame"
 import { SpinPad } from "@/components/SpinPad"
 import { LoupeView, TableView } from "@/components/TableView"
+import type { TableOrientation } from "@/game/drawTable"
 import { TableAudio } from "@/audio/tableAudio"
 import { clamp, powerToSpeed } from "@/game/constants"
 import { formatThickness } from "@/game/format"
@@ -46,6 +47,8 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const [guide, setGuide] = useState<SimResult | null>(null)
   const [resultOpen, setResultOpen] = useState(match.over)
   const [shownMatch, setShownMatch] = useState<MatchState | null>(null)
+  const [orientation, setOrientation] = useState<TableOrientation>("portrait")
+  const narrow = useNarrow()
   const skipRef = useRef(false)
   const aimDrag = useRef<number | null>(null)
   const shotCue = useRef<BallId>(cueBallId(match.turn))
@@ -135,18 +138,18 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
       } else if (event.key === " ") {
         event.preventDefault()
         if (rolling) skipRef.current = true
-        else shoot()
+        else shoot(aim, power)
       } else if (event.key === "z" || event.key === "Z") undo()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   })
 
-  function shoot() {
+  function shoot(angle = aim, nextPower = power) {
     if (rolling || match.over) return
     shotCue.current = cueBallId(match.turn)
     setShownMatch(match)
-    const result = commitShot(match, aim, powerToSpeed(power), follow, side)
+    const result = commitShot(match, angle, powerToSpeed(nextPower), follow, side)
     onMatch(result.match)
     setOverride(result.sim.samples[0]?.balls ?? null)
     setCushions(0)
@@ -174,6 +177,18 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const last = match.shotLog[match.shotLog.length - 1]
   const aiming = !rolling && !match.over
   const prediction = guide && aiming ? describeGuide(guide, locale) : null
+  const tableState = {
+    balls,
+    cueId,
+    aimAngle: aim,
+    power,
+    showCue: aiming,
+    placing: !match.breakPlaced && aiming,
+    guide: settings.guide ? guidePoints : null,
+    cushions: rolling ? cushions : null,
+    side,
+    orientation,
+  }
 
   return (
     <Frame
@@ -182,32 +197,29 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
       onToggleMusic={() => onSettings({ musicOn: !settings.musicOn })}
       onLocale={() => onSettings({ locale: locale === "ko" ? "en" : "ko" })}
       onBack={onExit}
-      wide
+      fill
     >
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-3">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-stretch">
+        <div className="flex min-h-0 flex-1 flex-col gap-2">
           <Scoreboard match={board} locale={locale} rolling={rolling} cushions={cushions} />
           <TableView
             disabled={rolling || match.over}
+            forceOrientation={narrow ? "portrait" : undefined}
+            onOrientation={setOrientation}
             onAim={(angle, nextPower) => {
               setAim(angle)
               if (nextPower !== null) setPower(nextPower)
             }}
-            onPlace={(x, y) => onMatch(placeCueBall(match, x, y))}
-            state={{
-              balls,
-              cueId,
-              aimAngle: aim,
-              power,
-              showCue: aiming,
-              placing: !match.breakPlaced && aiming,
-              guide: settings.guide ? guidePoints : null,
-              cushions: rolling ? cushions : null,
-              side,
+            onShoot={(angle, nextPower) => {
+              setAim(angle)
+              setPower(nextPower)
+              shoot(angle, nextPower)
             }}
+            onPlace={(x, y) => onMatch(placeCueBall(match, x, y))}
+            state={tableState}
           />
           <div
-            className="flex h-14 touch-none items-center justify-center rounded-full border border-[#e6d3b4]/20 bg-[#1b1713] text-sm text-[#d9cbb6] select-none"
+            className="hidden h-11 touch-none items-center justify-center rounded-full border border-[#e6d3b4]/20 bg-[#1b1713] text-sm text-[#d9cbb6] select-none lg:flex"
             onPointerDown={(event) => {
               event.currentTarget.setPointerCapture(event.pointerId)
               aimDrag.current = event.clientX
@@ -224,117 +236,92 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
           >
             {t(locale, "fineAim")} · {aimDegrees(aim)}
           </div>
-          <p className="text-sm text-[#b7ab9a]">{!match.breakPlaced ? t(locale, "placeHint") : t(locale, "aimHint")}</p>
-          {prediction && <p className="text-sm text-[#f0d7a2]">{prediction}</p>}
+          <p className="shrink-0 text-xs leading-snug text-[#b7ab9a] lg:text-sm">
+            {!match.breakPlaced ? t(locale, "placeHint") : t(locale, "aimHint")}
+          </p>
+          {prediction && <p className="shrink-0 text-xs text-[#f0d7a2] lg:text-sm">{prediction}</p>}
           {last && !rolling && (
-            <p className="text-sm text-[#d9cbb6]">
+            <p className="shrink-0 text-xs text-[#d9cbb6] lg:text-sm">
               {t(locale, "cushion")} {last.cushions} · {last.scored ? t(locale, "point") : t(locale, "miss")}
               {last.ballsHit.length > 0 ? ` · ${last.ballsHit.map((id) => ballDot(id)).join(" ")}` : ""}
             </p>
           )}
-          <p className="hidden text-xs text-[#8d8274] lg:block">{t(locale, "keyboardHint")}</p>
         </div>
 
-        <aside className="space-y-4 rounded-3xl border border-[#e6d3b4]/15 bg-[#1b1713]/80 p-4">
-          <div className="space-y-1">
-            <p className="text-center text-xs tracking-[0.18em] text-[#e0c48a] uppercase">{t(locale, "loupe")}</p>
-            <LoupeView
-              state={{
-                balls,
-                cueId,
-                aimAngle: aim,
-                power,
-                showCue: aiming,
-                placing: !match.breakPlaced && aiming,
-                guide: settings.guide ? guidePoints : null,
-                cushions: null,
-                side,
-              }}
-            />
-          </div>
-          <SpinPad
-            side={side}
-            follow={follow}
-            locale={locale}
-            disabled={!aiming}
-            onNudge={(dSide, dFollow) => {
-              setSide((value) => clamp(value + dSide, -1, 1))
-              setFollow((value) => clamp(value + dFollow, -1, 1))
-            }}
-            onReset={() => {
-              setSide(0)
-              setFollow(0)
-            }}
-          />
-          <div className="space-y-2">
-            <div className="flex items-baseline justify-between">
-              <p className="text-xs tracking-[0.18em] text-[#e0c48a] uppercase">{t(locale, "power")}</p>
-              <p className="text-sm tabular-nums text-[#f6edd8]">{powerToSpeed(power).toFixed(1)} m/s</p>
+        <aside className="shrink-0 rounded-3xl border border-[#e6d3b4]/15 bg-[#1b1713]/80 p-2 lg:space-y-4 lg:overflow-auto lg:p-4">
+          <div className="flex items-end gap-2 lg:block lg:space-y-4">
+            <div className="space-y-1">
+              <p className="hidden text-center text-xs tracking-[0.18em] text-[#e0c48a] uppercase lg:block">{t(locale, "loupe")}</p>
+              <LoupeView size={narrow ? 76 : 148} state={{ ...tableState, cushions: null }} />
             </div>
-            <Slider
-              min={8}
-              max={100}
-              step={1}
-              value={[Math.round(power * 100)]}
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <p className="text-[10px] tracking-[0.16em] text-[#e0c48a] uppercase">{t(locale, "power")}</p>
+                <p className="text-sm tabular-nums text-[#f6edd8]">{powerToSpeed(power).toFixed(1)} m/s</p>
+              </div>
+              <div className="hidden lg:block">
+                <Slider
+                  min={8}
+                  max={100}
+                  step={1}
+                  value={[Math.round(power * 100)]}
+                  disabled={!aiming}
+                  onValueChange={(value) => {
+                    const next = typeof value === "number" ? value : value[0]
+                    setPower((next ?? 46) / 100)
+                  }}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="guide-toggle" className="text-xs lg:text-sm">
+                  {t(locale, "guide")}
+                </label>
+                <Switch
+                  id="guide-toggle"
+                  checked={settings.guide}
+                  onCheckedChange={(checked) => onSettings({ guide: checked })}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <Button type="button" variant="outline" className="h-9" disabled={rolling || match.undo.length === 0} onClick={undo}>
+                  {t(locale, "undo")}
+                </Button>
+                {rolling ? (
+                  <Button type="button" variant="outline" className="h-9" onClick={() => (skipRef.current = true)}>
+                    {t(locale, "skip")}
+                  </Button>
+                ) : match.mode === "practice" ? (
+                  <Button type="button" variant="outline" className="h-9" onClick={() => onMatch(endPractice(match))}>
+                    {t(locale, "endPractice")}
+                  </Button>
+                ) : (
+                  <Button type="button" variant="outline" className="h-9" disabled={!aiming} onClick={() => shoot()}>
+                    {t(locale, "shoot")}
+                  </Button>
+                )}
+              </div>
+            </div>
+            <div className={narrow ? "w-28 shrink-0" : undefined}>
+            <SpinPad
+              side={side}
+              follow={follow}
+              locale={locale}
+              compact={narrow}
               disabled={!aiming}
-              onValueChange={(value) => {
-                const next = typeof value === "number" ? value : value[0]
-                setPower((next ?? 46) / 100)
+              onNudge={(dSide, dFollow) => {
+                setSide((value) => clamp(value + dSide, -1, 1))
+                setFollow((value) => clamp(value + dFollow, -1, 1))
+              }}
+              onReset={() => {
+                setSide(0)
+                setFollow(0)
               }}
             />
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <label htmlFor="guide-toggle" className="text-sm">
-              {t(locale, "guide")}
-            </label>
-            <Switch
-              id="guide-toggle"
-              checked={settings.guide}
-              onCheckedChange={(checked) => onSettings({ guide: checked })}
-            />
-          </div>
-          <p className="text-xs leading-relaxed text-[#b7ab9a]">{t(locale, "guideHint")}</p>
-          <div className="hidden gap-2 lg:grid">
-            <Button type="button" className="h-12 text-base" disabled={!aiming} onClick={shoot}>
-              {t(locale, "shoot")}
-            </Button>
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="outline" disabled={rolling || match.undo.length === 0} onClick={undo}>
-                {t(locale, "undo")}
-              </Button>
-              {rolling ? (
-                <Button type="button" variant="outline" onClick={() => (skipRef.current = true)}>
-                  {t(locale, "skip")}
-                </Button>
-              ) : match.mode === "practice" ? (
-                <Button type="button" variant="outline" onClick={() => onMatch(endPractice(match))}>
-                  {t(locale, "endPractice")}
-                </Button>
-              ) : (
-                <Button type="button" variant="outline" onClick={onExit}>
-                  {t(locale, "leave")}
-                </Button>
-              )}
             </div>
           </div>
+          <p className="mt-2 hidden text-xs leading-relaxed text-[#b7ab9a] lg:block">{t(locale, "guideHint")}</p>
+          <p className="mt-1 hidden text-xs text-[#8d8274] lg:block">{t(locale, "keyboardHint")}</p>
         </aside>
-      </div>
-
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#e6d3b4]/15 bg-[#120f0c]/95 p-3 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-xl gap-2 pb-[env(safe-area-inset-bottom)]">
-          <Button type="button" variant="outline" className="h-12" disabled={rolling || match.undo.length === 0} onClick={undo}>
-            {t(locale, "undo")}
-          </Button>
-          {rolling ? (
-            <Button type="button" className="h-12 flex-1 text-base" onClick={() => (skipRef.current = true)}>
-              {t(locale, "skip")}
-            </Button>
-          ) : (
-            <Button type="button" className="h-12 flex-1 text-base" disabled={match.over} onClick={shoot}>
-              {t(locale, "shoot")}
-            </Button>
-          )}
-        </div>
       </div>
 
       <Dialog open={resultOpen && match.over} onOpenChange={setResultOpen}>
@@ -388,17 +375,17 @@ function Scoreboard({
   cushions: number | null
 }) {
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2 rounded-3xl border border-[#e6d3b4]/15 bg-[#1b1713]/90 px-3 py-3 sm:px-4">
+    <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-stretch gap-2 rounded-3xl border border-[#e6d3b4]/15 bg-[#1b1713]/90 px-2.5 py-2 sm:px-4 sm:py-3">
       <PlayerBlock match={match} locale={locale} player={0} />
       <div className="flex min-w-16 flex-col items-center justify-center px-1 text-center">
         {rolling ? (
           <>
-            <p className="font-heading text-5xl leading-none text-[#f6edd8]">{cushions ?? 0}</p>
+            <p className="font-heading text-4xl leading-none text-[#f6edd8] sm:text-5xl">{cushions ?? 0}</p>
             <p className="text-[10px] tracking-[0.18em] text-[#e0c48a] uppercase">{t(locale, "cushion")}</p>
           </>
         ) : (
           <>
-            <p className="font-heading text-4xl leading-none">{match.raceTo}</p>
+            <p className="font-heading text-3xl leading-none sm:text-4xl">{match.raceTo}</p>
             <p className="text-[10px] tracking-[0.18em] text-[#b7ab9a] uppercase">{t(locale, "raceTo")}</p>
           </>
         )}
@@ -428,7 +415,7 @@ function PlayerBlock({
         {match.names[player]}
         {active ? ` · ${t(locale, "yourTurn")}` : ""}
       </p>
-      <p className="font-heading text-5xl leading-none text-[#f6edd8]">{match.scores[player]}</p>
+      <p className="font-heading text-4xl leading-none text-[#f6edd8] sm:text-5xl">{match.scores[player]}</p>
       <p className="mt-1 text-xs text-[#b7ab9a]">
         {t(locale, "average")} {formatAverage(match.scores[player], innings)} ·{" "}
         {locale === "ko" ? `${innings}이닝` : `${innings} ${t(locale, "inning")}`}
@@ -439,6 +426,18 @@ function PlayerBlock({
       </p>
     </div>
   )
+}
+
+function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(true)
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)")
+    const apply = () => setNarrow(query.matches)
+    apply()
+    query.addEventListener("change", apply)
+    return () => query.removeEventListener("change", apply)
+  }, [])
+  return narrow
 }
 
 function aimDegrees(angle: number): string {

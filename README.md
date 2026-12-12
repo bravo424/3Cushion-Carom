@@ -1,6 +1,6 @@
 # Three-cushion
 
-A pass-and-play three-cushion carom game in the browser. Drag to aim, swipe the tip pad for spin, and the live game stays in this browser if you refresh or leave the page by accident.
+A pass-and-play three-cushion carom game in the browser. On a phone the table stands upright. Swipe the tip for spin, pull the cue back and release to shoot, and the live game stays in this browser if you refresh or leave the page by accident.
 
 Play it at <https://bravo424.github.io/3Cushion-Carom/>.
 
@@ -8,9 +8,9 @@ White is player 1. Yellow is player 2. Red is the object ball. A point requires 
 
 ## Play
 
-- Drag on the cloth to set direction and speed. The shot is not taken until you press **Shoot**, so a slip does not fire the cue.
-- Drag the bar under the table for fine aim. On a keyboard, `A` and `D` do the same.
-- Swipe the round pad for spin. Up is follow, down is draw, left and right are side english. The pad moves a little on purpose. The buttons under it nudge one step. Arrows do the same.
+- Hold the cue behind the ball and pull it back. The shot direction runs from your finger through the cue ball. Release to shoot. A longer pull hits harder.
+- Swipe the round tip for spin. Up is follow, down is draw, left and right are side english. On a wide screen the buttons under it nudge one step. Arrows do the same.
+- On a wide screen, the bar under the table nudges the aim. On a keyboard, `A` and `D` do the same, and space shoots the current aim.
 - The dashed line is the path for the current speed and spin, including cushion english. Turn **Guide** off if you want the diamonds only.
 - The loupe beside the table magnifies the cue ball.
 - **Undo** takes back the last shot, including the one that ended the match.

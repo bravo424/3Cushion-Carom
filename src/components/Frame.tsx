@@ -9,13 +9,14 @@ interface FrameProps {
   onLocale: () => void
   onBack?: () => void
   wide?: boolean
+  fill?: boolean
   children: ReactNode
 }
 
-export function Frame({ locale, musicOn, onToggleMusic, onLocale, onBack, wide = false, children }: FrameProps) {
+export function Frame({ locale, musicOn, onToggleMusic, onLocale, onBack, wide = false, fill = false, children }: FrameProps) {
   return (
-    <div className="min-h-dvh text-[#f6edd8]">
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between gap-2 px-4 py-3">
+    <div className={fill ? "flex h-dvh flex-col overflow-hidden text-[#f6edd8]" : "min-h-dvh text-[#f6edd8]"}>
+      <header className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between gap-2 px-4 py-2 sm:py-3">
         {onBack ? (
           <Button type="button" variant="ghost" onClick={onBack}>
             {t(locale, "back")}
@@ -32,7 +33,15 @@ export function Frame({ locale, musicOn, onToggleMusic, onLocale, onBack, wide =
           </Button>
         </div>
       </header>
-      <div className={wide ? "mx-auto w-full max-w-6xl px-3 pb-36 sm:px-4 lg:pb-10" : "mx-auto w-full max-w-xl px-4 pb-16"}>
+      <div
+        className={
+          fill
+            ? "mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col px-3 pb-[max(0.4rem,env(safe-area-inset-bottom))] sm:px-4"
+            : wide
+              ? "mx-auto w-full max-w-6xl px-3 pb-10 sm:px-4"
+              : "mx-auto w-full max-w-xl px-4 pb-16"
+        }
+      >
         {children}
       </div>
     </div>

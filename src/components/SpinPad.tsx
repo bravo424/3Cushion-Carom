@@ -9,13 +9,14 @@ interface SpinPadProps {
   follow: number
   locale: Locale
   disabled: boolean
+  compact?: boolean
   onNudge: (dx: number, dy: number) => void
   onReset: () => void
 }
 
 const SCALE = 1 / 210
 
-export function SpinPad({ side, follow, locale, disabled, onNudge, onReset }: SpinPadProps) {
+export function SpinPad({ side, follow, locale, disabled, compact = false, onNudge, onReset }: SpinPadProps) {
   const last = useRef<{ x: number; y: number } | null>(null)
   const reach = Math.hypot(side, follow)
 
@@ -44,7 +45,7 @@ export function SpinPad({ side, follow, locale, disabled, onNudge, onReset }: Sp
         <p className="text-sm text-[#f6edd8]">{formatSpin(side, follow, locale)}</p>
       </div>
       <div
-        className="relative mx-auto size-40 touch-none rounded-full border border-[#e6d3b4]/30 bg-[radial-gradient(circle_at_35%_30%,#fffdf8,#d9d0c2_55%,#9a9084)] shadow-[inset_0_0_0_10px_rgba(36,24,16,0.18)]"
+        className={`relative mx-auto touch-none rounded-full border border-[#e6d3b4]/30 bg-[radial-gradient(circle_at_35%_30%,#fffdf8,#d9d0c2_55%,#9a9084)] shadow-[inset_0_0_0_10px_rgba(36,24,16,0.18)] ${compact ? "size-28" : "size-40"}`}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -63,14 +64,14 @@ export function SpinPad({ side, follow, locale, disabled, onNudge, onReset }: Sp
         <div
           className="absolute size-3.5 rounded-full border border-white/80 shadow"
           style={{
-            left: `calc(50% + ${side * 58}px)`,
-            top: `calc(50% + ${-follow * 58}px)`,
+            left: `calc(50% + ${side * (compact ? 40 : 58)}px)`,
+            top: `calc(50% + ${-follow * (compact ? 40 : 58)}px)`,
             transform: "translate(-50%, -50%)",
             background: reach > 0.82 ? "#a33b22" : "#8d1d1a",
           }}
         />
       </div>
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className={`grid grid-cols-4 gap-1.5 ${compact ? "hidden" : ""}`}>
         <Button type="button" variant="outline" disabled={disabled} onClick={() => onNudge(0, 0.035)} className="h-9">
           {locale === "ko" ? "상" : "Up"}
         </Button>
@@ -89,7 +90,7 @@ export function SpinPad({ side, follow, locale, disabled, onNudge, onReset }: Sp
           {t(locale, "resetSpin")}
         </Button>
       </div>
-      <p className="text-xs leading-relaxed text-[#b7ab9a]">{t(locale, "spinHint")}</p>
+      <p className={`text-xs leading-relaxed text-[#b7ab9a] ${compact ? "hidden" : ""}`}>{t(locale, "spinHint")}</p>
       <span className="sr-only">{clamp(reach, 0, 1)}</span>
     </div>
   )
