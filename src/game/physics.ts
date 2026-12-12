@@ -161,13 +161,18 @@ function headingInto(ball: BallState, rail: Rail): boolean {
   return ball.vx * n.x + ball.vy * n.y < -0.015
 }
 
-/** Reflect off a cushion. Returns false when the ball is already leaving. */
-function bounce(ball: BallState, rail: Rail): boolean {
+/**
+ * Reflect off a cushion. Returns false when the ball is already leaving.
+ * A ball that has already hit another ball rebounds shorter, so it does not
+ * race back and strike the cue ball as if the shot had been a draw.
+ */
+function bounce(ball: BallState, rail: Rail, lively = true): boolean {
   const n = normalOf(rail)
   const vn = ball.vx * n.x + ball.vy * n.y
   if (vn >= -0.012) return false
   const R = BALL_RADIUS
-  const Jn = -(1 + REST_CUSHION) * vn
+  const rest = lively ? REST_CUSHION : 0.38
+  const Jn = -(1 + rest) * vn
   const tx = -n.y
   const ty = n.x
   const rx = -n.x * R
@@ -182,6 +187,10 @@ function bounce(ball: BallState, rail: Rail): boolean {
   ball.vx += Jn * n.x + Jt * tx
   ball.vy += Jn * n.y + Jt * ty
   ball.wz += (-R * Jt) / INERTIA
+  // The roll that belonged to the incoming direction must not survive the bounce.
+  // Left in place, it is backspin on the way out and drags the ball back off the cushion.
+  ball.wy = ball.vx / R
+  ball.wx = -ball.vy / R
   const skin = 0.0004
   if (rail === "left") ball.x = Math.max(ball.x, BALL_RADIUS + skin)
   if (rail === "right") ball.x = Math.min(ball.x, TABLE_LENGTH - BALL_RADIUS - skin)
@@ -218,6 +227,10 @@ function resolveBalls(a: BallState, b: BallState): void {
   const spinT = BALL_RADIUS * (a.wz + b.wz)
   const factor = 1 + (BALL_RADIUS * BALL_RADIUS) / INERTIA
   const Jt = clamp(-(relT - spinT) / (2 * factor), -MU_BALL * Jn, MU_BALL * Jn)
+  const prevAx = a.vx
+  const prevAy = a.vy
+  const prevBx = b.vx
+  const prevBy = b.vy
   a.vx -= Jn * nx + Jt * tx
   a.vy -= Jn * ny + Jt * ty
   b.vx += Jn * nx + Jt * tx
@@ -225,6 +238,45 @@ function resolveBalls(a: BallState, b: BallState): void {
   const R = BALL_RADIUS
   a.wz += (nx * R * (-Jt * ty) - ny * R * (-Jt * tx)) / INERTIA
   b.wz += ((-nx) * R * (Jt * ty) - (-ny) * R * (Jt * tx)) / INERTIA
+  reconcileSpin(a, prevAx, prevAy)
+  reconcileSpin(b, prevBx, prevBy)
+}
+
+/**
+ * Keep follow and draw, and drop the sideways roll that makes a ball swerve
+ * after its direction changes. A nearly stopped ball keeps its spin so a
+ * draw can still bring it back.
+ */
+function reconcileSpin(ball: BallState, prevVx: number, prevVy: number): void {
+  const R = BALL_RADIUS
+  const speed = Math.hypot(ball.vx, ball.vy)
+  const prev = Math.hypot(prevVx, prevVy)
+  const preferX = R * ball.wy
+  const preferY = -R * ball.wx
+  if (speed < 0.45 && prev > 0.15) {
+    const tx = prevVx / prev
+    const ty = prevVy / prev
+    const along = preferX * tx + preferY * ty
+    // A plain rolling hit may creep forward. A draw keeps its backspin.
+    // Neither is allowed to turn into a long reverse run.
+    const kept = along >= 0 ? clamp(along * 0.16, 0, 0.7) : clamp(along, -2.6, 0)
+    ball.wy = (kept * tx) / R
+    ball.wx = -(kept * ty) / R
+    return
+  }
+  const prefer = Math.hypot(preferX, preferY)
+  if (prefer < 0.2 || speed < 1e-4) return
+  const align = (preferX * ball.vx + preferY * ball.vy) / (prefer * speed)
+  if (align < 0.45) {
+    ball.wy = ball.vx / R
+    ball.wx = -ball.vy / R
+    return
+  }
+  const forward = preferX * (ball.vx / speed) + preferY * (ball.vy / speed)
+  const excess = clamp(forward - speed, -0.45, 0.8)
+  const target = Math.max(0.05, speed + excess)
+  ball.wy = (target * ball.vx) / (speed * R)
+  ball.wx = -(target * ball.vy) / (speed * R)
 }
 
 function separate(balls: BallState[]): void {
@@ -307,6 +359,7 @@ export function simulate(
   let thickness: number | null = null
   let secondReached = false
   let stagnant = 0
+  const hasPlayed = new Set<BallId>()
 
   const remember = () => {
     samples.push({
@@ -357,6 +410,8 @@ export function simulate(
       const other = cue == null ? null : cue === a ? b : a
       if (cue && other && thickness === null) thickness = thicknessOf(cue, other)
       resolveBalls(a, b)
+      hasPlayed.add(a.id)
+      hasPlayed.add(b.id)
       if (cue && other && !ballsHit.includes(other.id)) {
         ballsHit.push(other.id)
         events.push({
@@ -378,12 +433,12 @@ export function simulate(
     } else if (hit?.kind === "rail") {
       const ball = balls[hit.i]
       const speed = Math.hypot(ball.vx, ball.vy)
-      const primary = bounce(ball, hit.rail)
+      const primary = bounce(ball, hit.rail, !hasPlayed.has(ball.id))
       let added = primary ? 1 : 0
       if (primary) {
         for (const other of partnerRails(hit.rail)) {
           if (closeToRail(ball, other) && headingInto(ball, other)) {
-            if (bounce(ball, other)) added = 2
+            if (bounce(ball, other, !hasPlayed.has(ball.id))) added = 2
           }
         }
       }

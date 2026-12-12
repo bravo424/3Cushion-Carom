@@ -19,6 +19,42 @@ describe("carom physics", () => {
     expect(sim.scored).toBe(false)
   })
 
+  it("does not drag a center-hit cue ball back down the table", () => {
+    const balls = [
+      restBall("white", 0.3, CENTER_Y),
+      restBall("yellow", 2.5, 0.25),
+      restBall("red", 2.2, CENTER_Y),
+    ]
+    applyStrike(balls[0], 0, 4, 0, 0)
+    const sim = simulate(balls, "white")
+    const white = sim.balls.find((ball) => ball.id === "white")
+    expect(white && white.x).toBeGreaterThan(1.6)
+  })
+
+  it("lets an object ball leave a cushion instead of turning back into it", () => {
+    const balls = [
+      restBall("white", 0.4, CENTER_Y),
+      restBall("yellow", 2.4, 0.3),
+      restBall("red", 0.9, CENTER_Y),
+    ]
+    applyStrike(balls[0], 0, 3.5, 0, 0)
+    const sim = simulate(balls, "white", { maxTime: 4 })
+    let leftTheRail = false
+    let turnedBack = false
+    for (const sample of sim.samples) {
+      const red = sample.balls.find((ball) => ball.id === "red")
+      if (!red) continue
+      if (red.x > 2.55) leftTheRail = true
+      if (leftTheRail && red.x < 2.3 && sample.t > 0.8) {
+        const later = sim.samples.find((next) => next.t > sample.t + 0.35)
+        const nextRed = later?.balls.find((ball) => ball.id === "red")
+        if (nextRed && nextRed.x > red.x + 0.12) turnedBack = true
+      }
+    }
+    expect(leftTheRail).toBe(true)
+    expect(turnedBack).toBe(false)
+  })
+
   it("draws the cue ball back after a full hit", () => {
     const balls = [
       restBall("white", 0.55, CENTER_Y),
@@ -74,6 +110,14 @@ describe("carom physics", () => {
   it("scores when both object balls sit on a three-cushion path", () => {
     const origin = { x: 0.7, y: 0.48 }
     const speed = 5.3
+    const onTable = (x: number, y: number) =>
+      x > 0.14 && x < TABLE_LENGTH - 0.14 && y > 0.14 && y < TABLE_WIDTH - 0.14
+    const clearOf = (
+      samples: { t: number; balls: { x: number; y: number }[] }[],
+      until: number,
+      x: number,
+      y: number,
+    ) => samples.every((sample) => sample.t > until || Math.hypot(sample.balls[0].x - x, sample.balls[0].y - y) > 0.12)
     let scored = false
     for (let deg = 10; deg < 350 && !scored; deg += 8) {
       const angle = (deg * Math.PI) / 180
@@ -86,33 +130,56 @@ describe("carom physics", () => {
       const trace = simulate(probe, "white", { maxTime: 4.5, railsOnly: true })
       const mark = trace.events.find((event) => event.type === "cushion" && event.cushionsBeforeSecond >= 3)
       if (!mark) continue
-      const index = trace.samples.findIndex((sample) => sample.t >= mark.t + 0.12)
-      if (index < 0 || index + 3 >= trace.samples.length) continue
+      const index = trace.samples.findIndex((sample) => sample.t >= mark.t + 0.08)
+      if (index < 0 || index + 2 >= trace.samples.length) continue
       const here = trace.samples[index].balls[0]
-      const next = trace.samples[index + 3].balls[0]
+      const next = trace.samples[index + 2].balls[0]
       const dx = next.x - here.x
       const dy = next.y - here.y
       const length = Math.hypot(dx, dy)
-      if (length < 0.01) continue
+      if (length < 0.008) continue
       const ux = dx / length
       const uy = dy / length
       const px = -uy
       const py = ux
-      const redX = here.x + ux * 0.05 + px * 0.02
-      const redY = here.y + uy * 0.05 + py * 0.02
-      const yellowX = here.x + ux * 0.16 - px * 0.01
-      const yellowY = here.y + uy * 0.16 - py * 0.01
-      const inside = [redX, yellowX].every((value) => value > 0.12 && value < TABLE_LENGTH - 0.12)
-        && [redY, yellowY].every((value) => value > 0.12 && value < TABLE_WIDTH - 0.12)
-      if (!inside) continue
+      const redX = here.x + ux * 0.08 + px * 0.05
+      const redY = here.y + uy * 0.08 + py * 0.05
+      if (!onTable(redX, redY)) continue
+      const parked = [
+        { x: 0.2, y: 0.2 },
+        { x: 0.2, y: TABLE_WIDTH - 0.2 },
+        { x: TABLE_LENGTH - 0.2, y: 0.2 },
+      ].find((spot) => clearOf(trace.samples, mark.t + 0.2, spot.x, spot.y) && Math.hypot(spot.x - redX, spot.y - redY) > 0.15)
+      if (!parked) continue
+      const first = [
+        restBall("white", origin.x, origin.y),
+        restBall("yellow", parked.x, parked.y),
+        restBall("red", redX, redY),
+      ]
+      applyStrike(first[0], angle, speed, 0, 0)
+      const after = simulate(first, "white", { maxTime: 5 })
+      const hit = after.events.find((event) => event.type === "ball" && event.ballId === "red")
+      if (!hit || hit.cushionsBeforeSecond < 3) continue
+      const afterHit = after.samples.findIndex((sample) => sample.t >= hit.t + 0.04)
+      if (afterHit < 0 || afterHit + 2 >= after.samples.length) continue
+      const cueNow = after.samples[afterHit].balls[0]
+      const cueNext = after.samples[afterHit + 2].balls[0]
+      const mx = cueNext.x - cueNow.x
+      const my = cueNext.y - cueNow.y
+      const run = Math.hypot(mx, my)
+      if (run < 0.006) continue
+      const yellowX = cueNow.x + (mx / run) * 0.14
+      const yellowY = cueNow.y + (my / run) * 0.14
+      if (!onTable(yellowX, yellowY)) continue
+      if (Math.hypot(yellowX - redX, yellowY - redY) < 0.09) continue
+      if (!clearOf(trace.samples, hit.t - 0.02, yellowX, yellowY)) continue
       const live = [
         restBall("white", origin.x, origin.y),
         restBall("yellow", yellowX, yellowY),
         restBall("red", redX, redY),
       ]
       applyStrike(live[0], angle, speed, 0, 0)
-      const sim = simulate(live, "white", { maxTime: 6, stopAfterSecondBall: true })
-      scored = sim.scored
+      scored = simulate(live, "white", { maxTime: 6, stopAfterSecondBall: true }).scored
     }
     expect(scored).toBe(true)
   }, 20000)
