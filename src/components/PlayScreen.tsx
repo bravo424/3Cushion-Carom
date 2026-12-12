@@ -6,8 +6,9 @@ import { Frame } from "@/components/Frame"
 import { SpinPad } from "@/components/SpinPad"
 import { LoupeView, TableView, pullToPower } from "@/components/TableView"
 import type { TableOrientation } from "@/game/drawTable"
+import { loupeCorner, type LoupeCorner } from "@/game/loupeCorner"
 import { TableAudio } from "@/audio/tableAudio"
-import { clamp, powerToSpeed } from "@/game/constants"
+import { clamp, powerToSpeed, SHOT_PLAYBACK } from "@/game/constants"
 import { formatThickness } from "@/game/format"
 import {
   commitShot,
@@ -47,6 +48,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const [resultOpen, setResultOpen] = useState(match.over)
   const [shownMatch, setShownMatch] = useState<MatchState | null>(null)
   const [orientation, setOrientation] = useState<TableOrientation>("portrait")
+  const [loupeAt, setLoupeAt] = useState<LoupeCorner>("bl")
   const [cueBack, setCueBack] = useState(0)
   const [stroking, setStroking] = useState(false)
   const strokeToken = useRef(0)
@@ -96,7 +98,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
     let heard = -1
     const start = performance.now()
     const step = (now: number) => {
-      const elapsed = skipRef.current ? finalT : Math.min((now - start) / 1000, finalT)
+      const elapsed = skipRef.current ? finalT : Math.min(((now - start) / 1000) * SHOT_PLAYBACK, finalT)
       setOverride(sampleAt(sim, elapsed))
       setCushions(cushionsVisibleAt(sim, elapsed))
       sim.events.forEach((event, index) => {
@@ -194,6 +196,9 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   }
 
   const balls = override ?? match.balls
+  useEffect(() => {
+    setLoupeAt((current) => loupeCorner(balls, orientation, current))
+  }, [balls, orientation])
   const guidePoints = useMemo(() => {
     if (!guide || rolling) return null
     return guide.samples
@@ -270,6 +275,17 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
               </Button>
             ) : null}
           </div>
+        </div>
+        <div
+          className={`pointer-events-none absolute z-20 transition-all duration-300 ${
+            {
+              bl: "left-2 bottom-[max(7.4rem,calc(env(safe-area-inset-bottom)+6.6rem))]",
+              br: "right-2 bottom-[max(8.6rem,calc(env(safe-area-inset-bottom)+7.8rem))]",
+              tl: "top-14 left-2",
+              tr: "top-14 right-2",
+            }[loupeAt]
+          }`}
+        >
           <LoupeView size={narrow ? 112 : 148} state={{ ...tableState, cushions: null }} />
         </div>
         <div className="absolute right-2 bottom-[max(0.4rem,env(safe-area-inset-bottom))] z-20 w-28">

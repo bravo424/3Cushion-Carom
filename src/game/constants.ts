@@ -7,10 +7,10 @@ export const BALL_RADIUS = BALL_DIAMETER / 2
 
 export const GRAVITY = 9.81
 export const MU_SLIDE = 0.15
-/** Rolling resistance. Kept small so the ball coasts instead of dying. */
-export const MU_ROLL = 0.01
-/** Extra drag while rolling, per (m/s). A light touch, so a hard shot still runs the cushions. */
-export const ROLL_DRAG = 0.075
+/** Rolling resistance. A 1 m/s ball dies in about a meter; a hard shot still runs. */
+export const MU_ROLL = 0.028
+/** Extra drag while rolling, per (m/s). Light at the top end so a hard shot still runs. */
+export const ROLL_DRAG = 0.04
 export const REST_BALL = 0.96
 export const REST_CUSHION = 0.9
 export const MU_CUSHION = 0.13
@@ -30,8 +30,10 @@ export const MAX_SIM_TIME = 18
 export const SIM_DT = 1 / 240
 export const SAMPLE_DT = 1 / 60
 
-export const MIN_SPEED = 0.65
+export const MIN_SPEED = 0.45
 export const MAX_SPEED = 9.4
+/** Wall-clock scale for shot playback. The phone-filling table makes 1 m/s look like a sprint. */
+export const SHOT_PLAYBACK = 0.58
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))

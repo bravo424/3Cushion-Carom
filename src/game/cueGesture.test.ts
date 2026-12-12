@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest"
-import { applyCueDrag, shouldFire, type CueDrag } from "./cueGesture"
+import { applyCueDrag, beginCueStroke, shouldFire, type CueDrag } from "./cueGesture"
 
 function drag(aim = Math.PI): CueDrag {
-  return { aim, pull: 0, travel: 0, locked: false }
+  return { aim, pull: 0, travel: 0, locked: false, anchor: aim, baseAim: aim }
 }
 
 describe("cue gesture", () => {
   it("does not fire when the cue is only swung around the ball", () => {
-    const drawn = drag()
     const cue = { x: 2.1, y: 0.71 }
     let finger = { x: cue.x + 0.42, y: cue.y }
-    drawn.aim = Math.atan2(cue.y - finger.y, cue.x - finger.x)
+    const drawn = beginCueStroke(Math.atan2(cue.y - finger.y, cue.x - finger.x), finger.x, finger.y, cue.x, cue.y)
     for (let step = 1; step <= 16; step++) {
       const angle = (Math.PI * 2 * step) / 16
       const next = { x: cue.x + Math.cos(angle) * 0.42, y: cue.y + Math.sin(angle) * 0.42 }
@@ -49,5 +48,31 @@ describe("cue gesture", () => {
       finger = next
     }
     expect(shouldFire(drawn)).toBe(true)
+  })
+
+  it("keeps the cue direction when the finger comes down somewhere else", () => {
+    const cue = { x: 1.2, y: 0.7 }
+    const saved = 0.6
+    const finger = { x: cue.x - 0.35, y: cue.y + 0.5 }
+    const drawn = beginCueStroke(saved, finger.x, finger.y, cue.x, cue.y)
+    applyCueDrag(drawn, 0.004, -0.003, cue.x, cue.y, finger.x + 0.004, finger.y - 0.003)
+    expect(Math.abs(drawn.aim - saved)).toBeLessThan(0.03)
+    expect(shouldFire(drawn)).toBe(false)
+  })
+
+  it("continues turning from the saved direction", () => {
+    const cue = { x: 1.2, y: 0.7 }
+    const saved = 0.4
+    const finger = { x: cue.x + 0.5, y: cue.y }
+    const drawn = beginCueStroke(saved, finger.x, finger.y, cue.x, cue.y)
+    const next = { x: cue.x, y: cue.y + 0.5 }
+    applyCueDrag(drawn, next.x - finger.x, next.y - finger.y, cue.x, cue.y, next.x, next.y)
+    const fingerTurn = Math.atan2(cue.y - next.y, cue.x - next.x) - Math.atan2(cue.y - finger.y, cue.x - finger.x)
+    const cueTurn = drawn.aim - saved
+    let gap = cueTurn - fingerTurn
+    while (gap > Math.PI) gap -= Math.PI * 2
+    while (gap < -Math.PI) gap += Math.PI * 2
+    expect(Math.abs(gap)).toBeLessThan(0.02)
+    expect(shouldFire(drawn)).toBe(false)
   })
 })

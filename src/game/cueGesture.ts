@@ -8,6 +8,10 @@ export interface CueDrag {
   pull: number
   travel: number
   locked: boolean
+  /** Finger angle around the cue ball when this touch began. */
+  anchor: number
+  /** Cue direction when this touch began. Later movement is added to it. */
+  baseAim: number
 }
 
 function wrapAngle(delta: number): number {
@@ -17,10 +21,18 @@ function wrapAngle(delta: number): number {
   return value
 }
 
+/** Start a touch without moving the cue. The direction already on the cue is kept. */
+export function beginCueStroke(aim: number, fingerX: number, fingerY: number, cueX: number, cueY: number): CueDrag {
+  const dist = Math.hypot(fingerX - cueX, fingerY - cueY)
+  const anchor = dist < 1e-4 ? aim : Math.atan2(cueY - fingerY, cueX - fingerX)
+  return { aim, pull: 0, travel: 0, locked: false, anchor, baseAim: aim }
+}
+
 /**
- * Moving the finger changes the aim. The shot arms only while the cue's angle
- * stays put and the finger moves straight back, away from the ball.
- * Being far from the ball does not fire, and neither does letting go after a swing.
+ * Moving the finger turns the cue by how far the finger orbits the ball,
+ * starting from the direction the cue already had. A new touch elsewhere
+ * does not jump the aim. The shot arms only while that angle stays put and
+ * the finger moves straight back, away from the ball.
  */
 export function applyCueDrag(
   drawn: CueDrag,
@@ -31,9 +43,10 @@ export function applyCueDrag(
   fingerX: number,
   fingerY: number,
 ): "aim" | "pull" {
-  const newAim = Math.atan2(cueY - fingerY, cueX - fingerX)
-  const turned = Math.abs(wrapAngle(newAim - drawn.aim))
   const dist = Math.hypot(fingerX - cueX, fingerY - cueY)
+  const fingerAim = dist < 0.02 ? drawn.anchor : Math.atan2(cueY - fingerY, cueX - fingerX)
+  const newAim = wrapAngle(drawn.baseAim + wrapAngle(fingerAim - drawn.anchor))
+  const turned = Math.abs(wrapAngle(newAim - drawn.aim))
   const prev = Math.hypot(fingerX - dx - cueX, fingerY - dy - cueY)
   const grew = dist - prev
   if (turned > 0.12) {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { BALL_RADIUS, clamp, powerToSpeed } from "@/game/constants"
-import { applyCueDrag, shouldFire, type CueDrag } from "@/game/cueGesture"
+import { applyCueDrag, beginCueStroke, shouldFire, type CueDrag } from "@/game/cueGesture"
 import {
   drawLoupe,
   drawTable,
@@ -86,8 +86,8 @@ export function TableView({ state, disabled, onAim, onPull, onShoot, onPlace, on
       Math.hypot(point.x - cue.x, point.y - cue.y) < BALL_RADIUS * 3.2
     placing.current = Boolean(nearCue)
     stroke.current =
-      point && !nearCue
-        ? { aim: state.aimAngle, pull: 0, travel: 0, locked: false, lastX: point.x, lastY: point.y }
+      point && cue && !nearCue
+        ? { ...beginCueStroke(state.aimAngle, point.x, point.y, cue.x, cue.y), lastX: point.x, lastY: point.y }
         : null
     if (nearCue) move(event)
   }

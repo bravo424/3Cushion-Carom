@@ -33,8 +33,8 @@ const copy = {
     en: "Drag your ball behind the head string. Aiming does not shoot. Pull the cue straight back and release.",
   },
   aimHint: {
-    ko: "큐를 돌려 조준하고, 당점은 언제든 옮기세요. 큐 방향으로 뒤로 당겼다 손을 뗄 때만 칩니다.",
-    en: "Swing the cue to aim, and set spin whenever you like. The ball is struck only when you pull straight back and let go.",
+    ko: "손을 떼도 방향은 남습니다. 다른 곳에서 이어서 돌리고, 뒤로 곧게 당겼다 놓을 때만 칩니다.",
+    en: "The aim stays when you lift. Continue from anywhere else, and the ball is struck only when you pull straight back.",
   },
   shoot: { ko: "치기", en: "Shoot" },
   undo: { ko: "무르기", en: "Undo" },
@@ -115,8 +115,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 당점은 오른쪽 아래에서 언제든 옮깁니다. 큐를 그 방향 그대로 뒤로 당겼다가 손을 떼야 공이 나갑니다. 왼쪽 아래 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다.",
-    en: "Play with the table upright. Moving the cue only aims. Set spin at the lower right at any time. The shot fires only when you pull the cue straight back along its own line and release. The circle at the lower left magnifies the ball the cue is aimed at, and the white ring is the thickness.",
+    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 손이 화면 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 당점은 오른쪽 아래에서 언제든 옮깁니다. 큐를 그 방향 그대로 뒤로 당겼다가 손을 떼야 공이 나갑니다. 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다. 공이 원 아래로 들어가면 원이 빈 모서리로 옮겨 갑니다.",
+    en: "Play with the table upright. Moving the cue only aims. If your finger runs out of room, lift and continue from somewhere else; the cue keeps its direction. Set spin at the lower right at any time. The shot fires only when you pull the cue straight back along its own line and release. The circle magnifies the ball the cue is aimed at, and the white ring is the thickness. If a ball rolls under the circle, it moves to an open corner.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {

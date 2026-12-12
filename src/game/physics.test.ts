@@ -11,10 +11,11 @@ describe("carom physics", () => {
     ]
     applyStrike(balls[0], 0, 3.2, 0, 0)
     const sim = simulate(balls, "white")
-    const red = sim.balls.find((ball) => ball.id === "red")
-    const white = sim.balls.find((ball) => ball.id === "white")
-    expect(red && red.x).toBeGreaterThan(1.45)
-    expect(white && red && white.x).toBeLessThan(red!.x - 0.15)
+    const outbound = sim.samples.find((sample) => sample.t > 0.55 && sample.t < 0.9)
+    const red = outbound?.balls.find((ball) => ball.id === "red")
+    const white = outbound?.balls.find((ball) => ball.id === "white")
+    expect(red && white && red.x).toBeGreaterThan(1.85)
+    expect(red && white && white.x).toBeLessThan((red?.x ?? 0) - 0.4)
     expect(sim.ballsHit).toContain("red")
     expect(sim.scored).toBe(false)
   })
@@ -277,6 +278,25 @@ describe("carom physics", () => {
       prev = ball
     }
     expect(travel).toBeGreaterThan(7)
+  })
+
+  it("stops a 1 m/s ball before it crosses the table", () => {
+    const balls = [
+      restBall("white", 0.4, CENTER_Y),
+      restBall("yellow", 0.3, 0.25),
+      restBall("red", 0.3, 1.15),
+    ]
+    applyStrike(balls[0], 0, 1, 0, 0)
+    const sim = simulate(balls, "white", { maxTime: 8 })
+    let travel = 0
+    let prev = sim.samples[0].balls[0]
+    for (const sample of sim.samples) {
+      const ball = sample.balls[0]
+      travel += Math.hypot(ball.x - prev.x, ball.y - prev.y)
+      prev = ball
+    }
+    expect(travel).toBeGreaterThan(0.8)
+    expect(travel).toBeLessThan(1.25)
   })
 
   it("stops a ball that is already resting", () => {
