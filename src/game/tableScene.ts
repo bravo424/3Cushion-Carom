@@ -1,6 +1,6 @@
 import * as THREE from "three"
-import { BALL_RADIUS, HEAD_X, TABLE_LENGTH, TABLE_WIDTH } from "./constants"
-import { HOME_VIEW, type TableViewAngle } from "./orbit"
+import { BALL_RADIUS, HEAD_X, TABLE_LENGTH, TABLE_WIDTH, clamp } from "./constants"
+import { HOME_VIEW, MAX_ZOOM, MIN_ZOOM, type TableViewAngle } from "./orbit"
 import type { BallId } from "./types"
 import type { DrawState } from "./drawTable"
 
@@ -21,7 +21,9 @@ export class TableScene {
   private guide: THREE.Line
   private placeBand: THREE.Mesh
   private view: TableViewAngle = { ...HOME_VIEW }
-  private distance = 2.7
+  private baseDistance = 2.7
+  /** 1 is the fitted view. Larger moves the camera closer. */
+  private zoom = 1
   private state: DrawState | null = null
   private previous = new Map<BallId, { x: number; y: number }>()
   private frame = 0
@@ -85,6 +87,14 @@ export class TableScene {
 
   setView(azimuth: number, polar: number): void {
     this.view = { azimuth, polar }
+  }
+
+  getZoom(): number {
+    return this.zoom
+  }
+
+  setZoom(zoom: number): void {
+    this.zoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM)
   }
 
   clothPoint(clientX: number, clientY: number): { x: number; y: number } | null {
@@ -234,11 +244,11 @@ export class TableScene {
     this.camera.aspect = width / height
     this.camera.updateProjectionMatrix()
     this.renderer.setSize(width, height, false)
-    this.distance = width < height ? 2.85 : 2.45
+    this.baseDistance = width < height ? 2.85 : 2.45
   }
 
   private frameCamera(): void {
-    const dist = this.distance
+    const dist = this.baseDistance / this.zoom
     this.camera.position.set(
       Math.sin(this.view.polar) * Math.sin(this.view.azimuth) * dist,
       Math.cos(this.view.polar) * dist,

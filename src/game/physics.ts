@@ -44,8 +44,9 @@ export function applyStrike(
 ): void {
   const followAmt = clamp(follow, -1, 1)
   const sideAmt = clamp(side, -1, 1)
-  // Right english throws the cue ball slightly to the shooter's left.
-  const squirt = sideAmt * 0.012
+  // Right english squirts the cue ball slightly to the shooter's left.
+  // The shooter's right, perpendicular to the shot, is (-sin angle, cos angle).
+  const squirt = -sideAmt * 0.012
   const ax = Math.cos(angle + squirt)
   const ay = Math.sin(angle + squirt)
   ball.vx = ax * speed
@@ -55,8 +56,9 @@ export function applyStrike(
   const extra = followAmt * speed * 2.05
   ball.wy = (extra * ax) / R
   ball.wx = -(extra * ay) / R
-  // Positive wz is counter-clockwise from above: right english, so a head-on rail throws to the shooter's right.
-  ball.wz = sideAmt * (speed / R) * 0.95
+  // Negative wz is right english: the right side of the ball is spinning forward,
+  // so a cushion throws the rebound to the shooter's right.
+  ball.wz = -sideAmt * (speed / R) * 0.95
 }
 
 function normalOf(rail: Rail): { x: number; y: number } {

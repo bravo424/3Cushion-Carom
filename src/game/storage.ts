@@ -3,7 +3,7 @@ import type { Friend, MatchRecord, MatchState, SaveFile, Settings } from "./type
 const KEY = "threecushion.v1"
 
 export function defaultSettings(): Settings {
-  return { music: 0.35, sfx: 0.75, musicOn: true, guide: true, locale: "ko" }
+  return { music: 0.35, sfx: 0.75, musicOn: true, guide: true, locale: "ko", tableView: "3d" }
 }
 
 export function emptySave(): SaveFile {
@@ -57,6 +57,7 @@ export function sanitizeSave(value: unknown): SaveFile {
   settings.sfx = clampUnit(settings.sfx, base.settings.sfx)
   settings.musicOn = Boolean(settings.musicOn)
   settings.guide = settings.guide !== false
+  settings.tableView = settings.tableView === "2d" ? "2d" : "3d"
   return {
     version: 1,
     profileName: cleanName(raw.profileName, base.profileName),

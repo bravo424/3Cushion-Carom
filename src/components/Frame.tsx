@@ -11,10 +11,25 @@ interface FrameProps {
   wide?: boolean
   fill?: boolean
   stage?: boolean
+  /** Current table picture. Shown as a button to the right of the music control. */
+  tableView?: "2d" | "3d"
+  onToggleView?: () => void
   children: ReactNode
 }
 
-export function Frame({ locale, musicOn, onToggleMusic, onLocale, onBack, wide = false, fill = false, stage = false, children }: FrameProps) {
+export function Frame({
+  locale,
+  musicOn,
+  onToggleMusic,
+  onLocale,
+  onBack,
+  wide = false,
+  fill = false,
+  stage = false,
+  tableView,
+  onToggleView,
+  children,
+}: FrameProps) {
   return (
     <div className={fill || stage ? "flex h-dvh flex-col overflow-hidden text-[#f6edd8]" : "min-h-dvh text-[#f6edd8]"}>
       <header
@@ -38,6 +53,18 @@ export function Frame({ locale, musicOn, onToggleMusic, onLocale, onBack, wide =
           <Button type="button" variant="outline" size="sm" onClick={onToggleMusic} aria-pressed={musicOn}>
             {musicOn ? t(locale, "musicOn") : t(locale, "musicOff")}
           </Button>
+          {onToggleView && tableView ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onToggleView}
+              aria-pressed={tableView === "3d"}
+              aria-label={tableView === "3d" ? t(locale, "view2d") : t(locale, "view3d")}
+            >
+              {tableView === "3d" ? "3D" : "2D"}
+            </Button>
+          ) : null}
         </div>
       </header>
       <div

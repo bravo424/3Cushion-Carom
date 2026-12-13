@@ -1,6 +1,6 @@
 # Three-cushion
 
-A pass-and-play three-cushion carom game in the browser. The table is shown in 3D from the head of the cloth. Swipe the tip for spin, set power on the gauge along the bottom and release to shoot, and the live game stays in this browser if you refresh or leave the page by accident.
+A pass-and-play three-cushion carom game in the browser. The table opens in 3D from the head of the cloth, and a button beside the music control switches to a flat upright view of the whole table. Swipe the tip for spin, set power on the gauge along the bottom and release to shoot, and the live game stays in this browser if you refresh or leave the page by accident.
 
 Play it at <https://bravo424.github.io/3Cushion-Carom/>.
 
@@ -9,9 +9,10 @@ White is player 1. Yellow is player 2. Red is the object ball. A point requires 
 ## Play
 
 - The view looks down the table, so the far balls stay in sight. One finger swings the cue. Lift and continue from another spot on the glass; the cue keeps its direction. Moving the cue resets the power gauge to 0.
-- Put both fingers on the glass and slide, or tilt the phone while they stay down. The table turns with that movement. One finger still only aims.
+- Put both fingers on the glass and slide, or tilt the phone while they stay down. The table turns with that movement. Spread the fingers to zoom in and bring them together to zoom out. One finger still only aims.
+- **3D** at the top right, beside the music button, switches to **2D**. The flat view stands the table up and fits the whole cloth on the screen, the way a phone held vertically does. Tap **2D** to come back.
 - The bar along the bottom is the shot. Drag it from 0 to 100 and release. 100 is the hardest stroke. Releasing at 0 does not shoot.
-- Swipe the round tip for spin. The mark follows your finger. Up is follow: after the cue ball meets another ball it runs on. Down is draw: the cue ball is pulled back. Left and right are side english. The control sits at the lower right and slides to an open corner when a ball is underneath. Arrow keys nudge it.
+- Swipe the round tip for spin. The mark follows your finger. Up is follow: after the cue ball meets another ball it runs on. Down is draw: the cue ball is pulled back. Left and right are side english. Right english throws the cue ball to your right off a cushion, and left english throws it to your left. The control sits at the lower right and slides to an open corner when a ball is underneath. Arrow keys nudge it.
 - On a keyboard, `A` and `D` nudge the aim, and space shoots the current gauge.
 - The dashed line is the cue ball's path until it meets the first ball, at the current speed and spin. Turn **Guide** off if you want the diamonds only.
 - The circle magnifies the ball the cue is aimed at, with the same left and right as the table in front of you. The pale ring is where the cue ball will meet it, so a thin hit and a full hit read differently. A red mark on that ring is the tip. If a ball rolls under that circle, the circle slides to an open corner and comes back to the lower left once the corner is clear.

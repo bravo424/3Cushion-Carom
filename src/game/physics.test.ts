@@ -102,8 +102,8 @@ describe("carom physics", () => {
     const plain = shoot(0)
     const english = shoot(1)
     expect(plain && english).toBeTruthy()
-    // Shooting up-table, right english has to throw the rebound to the shooter's right.
-    expect((english?.x ?? 0) - (plain?.x ?? 0)).toBeGreaterThan(0.04)
+    // Shooting toward +y, the shooter's right is decreasing x.
+    expect((plain?.x ?? 0) - (english?.x ?? 0)).toBeGreaterThan(0.04)
   })
 
   it("does not tunnel through a ball on a fast shot", () => {
@@ -365,7 +365,84 @@ describe("carom physics", () => {
     }
     const plain = shoot(0)
     const english = shoot(1)
-    expect((english?.x ?? 0) - (plain?.x ?? 0)).toBeGreaterThan(0.12)
+    expect((plain?.x ?? 0) - (english?.x ?? 0)).toBeGreaterThan(0.12)
+  })
+
+  it("throws right english to the shooter's right when shooting from the head", () => {
+    const shoot = (side: number) => {
+      const balls = [
+        restBall("white", 1.15, CENTER_Y),
+        restBall("yellow", 2.4, 0.3),
+        restBall("red", 2.2, 1.1),
+      ]
+      applyStrike(balls[0], Math.PI, 3.4, 0, side)
+      const sim = simulate(balls, "white", { maxTime: 1.6 })
+      const hit = sim.events.find((event) => event.type === "cushion" && event.ballId === "white")
+      const later = sim.samples.find((sample) => hit && sample.t > hit.t + 0.28)
+      return later?.balls.find((ball) => ball.id === "white")
+    }
+    const plain = shoot(0)
+    const english = shoot(1)
+    // Standing at the head, looking toward the foot. The shooter's right is decreasing y.
+    expect((plain?.y ?? 0) - (english?.y ?? 0)).toBeGreaterThan(0.12)
+  })
+
+  it("throws the object ball to the shooter's left with right english", () => {
+    const hit = (side: number) => {
+      const balls = [
+        restBall("white", 0.5, CENTER_Y),
+        restBall("yellow", 2.4, 0.25),
+        restBall("red", 1.2, CENTER_Y),
+      ]
+      applyStrike(balls[0], 0, 3.2, 0, side)
+      const sim = simulate(balls, "white", { maxTime: 0.5 })
+      return sim.samples.at(-1)?.balls.find((ball) => ball.id === "red")
+    }
+    const plain = hit(0)
+    const english = hit(1)
+    // Shooting toward +x, the shooter's left is decreasing y.
+    expect((plain?.y ?? 0) - (english?.y ?? 0)).toBeGreaterThan(0.03)
+  })
+
+  it("sends a right-side hit further to the shooter's right, then the cushion keeps that english", () => {
+    const depart = (side: number) => {
+      const balls = [
+        restBall("white", 2.05, 0.66),
+        restBall("yellow", 2.45, 1.15),
+        restBall("red", 1.3, 0.7),
+      ]
+      applyStrike(balls[0], Math.PI, 3.8, 0, side)
+      const sim = simulate(balls, "white", { maxTime: 0.45 })
+      const ballHit = sim.events.find((event) => event.type === "ball")
+      const before = sim.samples.find((sample) => ballHit && sample.t >= Math.max(0, ballHit.t - 0.02))
+      const after = sim.samples.find((sample) => ballHit && sample.t >= ballHit.t + 0.08)
+      const from = before?.balls.find((ball) => ball.id === "white")
+      const to = after?.balls.find((ball) => ball.id === "white")
+      if (!from || !to) return 0
+      return to.y - from.y
+    }
+    // The cue ball is on the shooter's right of the red, so the red is struck on its right side.
+    // Right english has to send the cue ball further right (decreasing y) than a center hit.
+    expect(depart(1)).toBeLessThan(depart(0) - 0.03)
+
+    const rail = (side: number) => {
+      const balls = [
+        restBall("white", 1.55, 0.28),
+        restBall("yellow", 2.5, 1.1),
+        restBall("red", 2.4, 0.9),
+      ]
+      applyStrike(balls[0], Math.atan2(-1, -0.55), 3.4, 0, side)
+      const sim = simulate(balls, "white", { maxTime: 1.2 })
+      const hit = sim.events.find((event) => event.type === "cushion" && event.ballId === "white")
+      const later = sim.samples.find((sample) => hit && sample.t > hit.t + 0.22)
+      return later?.balls.find((ball) => ball.id === "white")
+    }
+    const plain = rail(0)
+    const english = rail(1)
+    expect(plain && english).toBeTruthy()
+    // Traveling toward the foot into the right-hand rail. Right english is reverse on
+    // that rail: the rebound checks back toward the shooter instead of running to the foot.
+    expect((english?.x ?? 0) - (plain?.x ?? 0)).toBeGreaterThan(0.04)
   })
 
   it("lets follow run along a cushion and draw check up", () => {

@@ -12,7 +12,7 @@ describe("loupe corner", () => {
   })
 
   it("leaves the lower left when a ball sits there", () => {
-    const balls = [{ x: TABLE_LENGTH - 0.38, y: 0.3 }]
+    const balls = [{ x: TABLE_LENGTH - 0.38, y: TABLE_WIDTH - 0.3 }]
     expect(loupeCorner(balls, "portrait", "bl")).not.toBe("bl")
   })
 
@@ -29,13 +29,13 @@ describe("loupe corner", () => {
   it("moves the spin pad off a ball and keeps it apart from the loupe", () => {
     const open = [{ x: TABLE_LENGTH * 0.5, y: TABLE_WIDTH * 0.5 }]
     expect(placeControls(open, "portrait", "bl", "br")).toEqual({ loupe: "bl", spin: "br" })
-    const onSpin = [{ x: TABLE_LENGTH - 0.38, y: TABLE_WIDTH - 0.3 }]
+    const onSpin = [{ x: TABLE_LENGTH - 0.38, y: 0.3 }]
     const moved = placeControls(onSpin, "portrait", "bl", "br")
     expect(moved.spin).not.toBe("br")
     expect(moved.loupe).not.toBe(moved.spin)
     const both = [
-      { x: TABLE_LENGTH - 0.38, y: 0.3 },
       { x: TABLE_LENGTH - 0.38, y: TABLE_WIDTH - 0.3 },
+      { x: TABLE_LENGTH - 0.38, y: 0.3 },
     ]
     const split = placeControls(both, "portrait", "bl", "br")
     expect(split.loupe).not.toBe("bl")
@@ -56,13 +56,22 @@ describe("loupe corner", () => {
       { x: TABLE_LENGTH * 0.25, y: TABLE_WIDTH * 0.5 },
     ]
     const away = placeControls(opening, "portrait", "bl", "br")
-    expect(away.spin).not.toBe("br")
-    const cleared = [
+    // The breaker sits on the lower left, the same side as in the 3D view.
+    expect(away.loupe).not.toBe("bl")
+    expect(away.spin).toBe("br")
+    const onRight = [
       { x: head + 0.15, y: 0.28 },
       opening[1],
       opening[2],
     ]
-    const back = placeControls(cleared, "portrait", away.loupe, away.spin)
+    const shifted = placeControls(onRight, "portrait", away.loupe, away.spin)
+    expect(shifted.spin).not.toBe("br")
+    const cleared = [
+      { x: head + 0.15, y: TABLE_WIDTH * 0.5 },
+      opening[1],
+      opening[2],
+    ]
+    const back = placeControls(cleared, "portrait", shifted.loupe, shifted.spin)
     expect(back.spin).toBe("br")
     expect(back.loupe).not.toBe(back.spin)
   })

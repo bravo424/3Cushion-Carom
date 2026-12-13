@@ -109,6 +109,8 @@ export interface Settings {
   musicOn: boolean
   guide: boolean
   locale: "ko" | "en"
+  /** Flat portrait table, or the orbiting 3D view. */
+  tableView: "2d" | "3d"
 }
 
 export interface SaveFile {

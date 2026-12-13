@@ -10,11 +10,12 @@ function anchors(orientation: TableOrientation): Record<LoupeCorner, { x: number
   const along = 0.26
   const across = 0.22
   if (orientation === "portrait") {
+    // Upright table, head at the bottom. Screen-right is decreasing y, matching the 3D view.
     return {
-      tl: { x: along, y: across },
-      tr: { x: along, y: TABLE_WIDTH - across },
-      bl: { x: TABLE_LENGTH - along, y: across },
-      br: { x: TABLE_LENGTH - along, y: TABLE_WIDTH - across },
+      tl: { x: along, y: TABLE_WIDTH - across },
+      tr: { x: along, y: across },
+      bl: { x: TABLE_LENGTH - along, y: TABLE_WIDTH - across },
+      br: { x: TABLE_LENGTH - along, y: across },
     }
   }
   return {

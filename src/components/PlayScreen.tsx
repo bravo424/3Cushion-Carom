@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch"
 import { Frame } from "@/components/Frame"
 import { SpinPad } from "@/components/SpinPad"
 import { PowerGauge } from "@/components/PowerGauge"
-import { LoupeView, TableView } from "@/components/TableView"
+import { FlatTable, LoupeView, TableView } from "@/components/TableView"
 import type { TableOrientation } from "@/game/drawTable"
 import { placeControls, type LoupeCorner } from "@/game/loupeCorner"
 import { HOME_VIEW } from "@/game/orbit"
@@ -261,6 +261,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
     cueBack,
     orientation,
     viewAzimuth,
+    flat: settings.tableView === "2d",
   }
 
   return (
@@ -271,18 +272,31 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
       onLocale={() => onSettings({ locale: locale === "ko" ? "en" : "ko" })}
       onBack={onExit}
       stage
+      tableView={settings.tableView}
+      onToggleView={() => onSettings({ tableView: settings.tableView === "2d" ? "3d" : "2d" })}
     >
       <div className="absolute inset-0">
-        <TableView
-          disabled={rolling || stroking || match.over}
-          forceOrientation={narrow ? "portrait" : undefined}
-          onOrientation={setOrientation}
-          onView={setViewAzimuth}
-          onAim={setAim}
-          onCueMove={clearGauge}
-          onPlace={(x, y) => onMatch(placeCueBall(match, x, y))}
-          state={tableState}
-        />
+        {settings.tableView === "2d" ? (
+          <FlatTable
+            disabled={rolling || stroking || match.over}
+            onOrientation={setOrientation}
+            onAim={setAim}
+            onCueMove={clearGauge}
+            onPlace={(x, y) => onMatch(placeCueBall(match, x, y))}
+            state={tableState}
+          />
+        ) : (
+          <TableView
+            disabled={rolling || stroking || match.over}
+            forceOrientation={narrow ? "portrait" : undefined}
+            onOrientation={setOrientation}
+            onView={setViewAzimuth}
+            onAim={setAim}
+            onCueMove={clearGauge}
+            onPlace={(x, y) => onMatch(placeCueBall(match, x, y))}
+            state={tableState}
+          />
+        )}
         <SideScores match={board} locale={locale} rolling={rolling} cushions={cushions} />
         <p className="pointer-events-none absolute inset-x-10 top-11 z-20 truncate text-center text-[11px] text-[#f6edd8]/35">
           {!match.breakPlaced ? t(locale, "placeHint") : last || rolling ? "" : t(locale, "aimHint")}

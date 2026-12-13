@@ -37,6 +37,8 @@ export interface DrawState {
   orientation?: TableOrientation
   /** Orbit of the 3D camera. The loupe uses it so left and right match the table. */
   viewAzimuth?: number
+  /** Flat portrait table. The loupe then matches that picture, not the 3D camera. */
+  flat?: boolean
 }
 
 const VISUAL_SCALE = 1.38
@@ -143,8 +145,9 @@ export function fitLayout(maxWidth: number, maxHeight: number, orientation?: Tab
 
 export function canvasFromPhys(layout: TableLayout, x: number, y: number): { px: number; py: number } {
   if (layout.orientation === "portrait") {
+    // Head at the bottom, same left and right as the 3D view from the head: screen-right is decreasing y.
     return {
-      px: layout.feltX + (y / TABLE_WIDTH) * layout.feltW,
+      px: layout.feltX + (1 - y / TABLE_WIDTH) * layout.feltW,
       py: layout.feltY + (x / TABLE_LENGTH) * layout.feltH,
     }
   }
@@ -158,7 +161,7 @@ export function physFromCanvas(layout: TableLayout, px: number, py: number): { x
   if (layout.orientation === "portrait") {
     return {
       x: ((py - layout.feltY) / layout.feltH) * TABLE_LENGTH,
-      y: ((px - layout.feltX) / layout.feltW) * TABLE_WIDTH,
+      y: (1 - (px - layout.feltX) / layout.feltW) * TABLE_WIDTH,
     }
   }
   return {
@@ -171,7 +174,7 @@ export function physFromCanvas(layout: TableLayout, px: number, py: number): { x
 export function aimOnCanvas(layout: TableLayout, angle: number): { x: number; y: number } {
   const ax = Math.cos(angle)
   const ay = Math.sin(angle)
-  if (layout.orientation === "portrait") return { x: ay, y: ax }
+  if (layout.orientation === "portrait") return { x: -ay, y: ax }
   return { x: ax, y: -ay }
 }
 
@@ -515,6 +518,20 @@ export function cameraAxes(azimuth: number): { rightX: number; rightY: number; f
   }
 }
 
+/** A table point in the loupe. The flat table uses the head-on view, so its right matches the 3D camera. */
+export function loupeScreen(
+  azimuth: number,
+  flat: boolean,
+  focusX: number,
+  focusY: number,
+  x: number,
+  y: number,
+  zoom: number,
+  size: number,
+): { px: number; py: number } {
+  return loupePoint(flat ? Math.PI / 2 : azimuth, focusX, focusY, x, y, zoom, size)
+}
+
 /** A table point in the loupe. Forward on the cloth is up the circle. */
 export function loupePoint(
   azimuth: number,
@@ -566,7 +583,7 @@ export function drawLoupe(ctx: CanvasRenderingContext2D, size: number, state: Dr
   const cue = state.balls.find((ball) => ball.id === state.cueId)
   const target = cue && state.showCue ? ballInAim(state.balls, state.cueId, state.aimAngle) : null
   const focus = target ?? cue
-  const azimuth = state.viewAzimuth ?? Math.PI / 2
+    const azimuth = state.flat ? Math.PI / 2 : (state.viewAzimuth ?? Math.PI / 2)
   ctx.clearRect(0, 0, size, size)
   ctx.save()
   ctx.beginPath()
@@ -579,7 +596,7 @@ export function drawLoupe(ctx: CanvasRenderingContext2D, size: number, state: Dr
     ctx.clip()
     const span = target ? BALL_DIAMETER * 3.7 : BALL_DIAMETER * 2.6
     const zoom = (size * 0.9) / span
-    const project = (x: number, y: number) => loupePoint(azimuth, focus.x, focus.y, x, y, zoom, size)
+    const project = (x: number, y: number) => loupeScreen(azimuth, Boolean(state.flat), focus.x, focus.y, x, y, zoom, size)
     const ax = Math.cos(state.aimAngle)
     const ay = Math.sin(state.aimAngle)
     const ahead = project(focus.x + ax, focus.y + ay)

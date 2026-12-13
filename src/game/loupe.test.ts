@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { cameraAxes, loupePoint } from "./drawTable"
+import { cameraAxes, loupePoint, loupeScreen } from "./drawTable"
 import { HOME_VIEW } from "./orbit"
 
 describe("loupe orientation", () => {
@@ -20,5 +20,12 @@ describe("loupe orientation", () => {
     const turned = loupePoint(HOME_VIEW.azimuth + Math.PI, 1, 0.7, 1, 0.55, 200, 200)
     expect(home.px - 100).toBeGreaterThan(10)
     expect(turned.px - 100).toBeLessThan(-10)
+  })
+
+  it("puts the right-hand side of a flat portrait table on the right", () => {
+    const right = loupeScreen(0, true, 1, 0.7, 1, 0.55, 200, 200)
+    const far = loupeScreen(0, true, 1, 0.7, 0.7, 0.7, 200, 200)
+    expect(right.px).toBeGreaterThan(100)
+    expect(far.py).toBeLessThan(100)
   })
 })

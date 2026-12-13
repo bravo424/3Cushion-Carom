@@ -33,9 +33,11 @@ const copy = {
     en: "Drag your ball behind the head string. Aim with one hand. Drag the bottom gauge and release to shoot.",
   },
   aimHint: {
-    ko: "한 손으로 큐를 돌립니다. 두 손으로 누른 채 밀거나 폰을 기울이면 당구대가 돌아갑니다. 큐가 움직이면 게이지는 0입니다.",
-    en: "One hand turns the cue. With both hands down, slide or tilt the phone and the table turns with you. Moving the cue resets the gauge to 0.",
+    ko: "한 손으로 큐를 돌립니다. 두 손가락을 벌리면 확대, 좁히면 축소, 밀면 회전입니다. 오른쪽 위 버튼으로 2D와 3D를 바꿉니다.",
+    en: "One hand turns the cue. Spread two fingers to zoom in, pinch to zoom out, and slide to turn the table. The button at the top right switches 2D and 3D.",
   },
+  view2d: { ko: "평면으로 보기", en: "Show the flat table" },
+  view3d: { ko: "입체로 보기", en: "Show the table in 3D" },
   gauge: { ko: "세기", en: "Power" },
   shoot: { ko: "치기", en: "Shoot" },
   undo: { ko: "무르기", en: "Undo" },
@@ -114,8 +116,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "당구대는 입체입니다. 한 손으로 큐를 돌리고, 손이 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 두 손으로 화면을 누른 채 밀거나 폰을 기울이면 당구대가 따라 돌아갑니다. 큐가 움직이면 하단 세기 게이지는 0으로 돌아갑니다. 그 막대를 0에서 100까지 끌어 손을 떼면 그 세기로 칩니다. 상단 당점은 맞은 뒤 수구가 따라가고, 하단 당점은 수구를 끌어 되돌립니다. 옆회전은 첫 공과 쿠션에서 공을 옆으로 밉니다. 확대 원의 좌우는 지금 보는 당구대와 같고, 흰 원은 맞을 두께입니다.",
-    en: "The table is in 3D. One hand turns the cue, and you can lift and continue from somewhere else. With both hands on the glass, slide or tilt the phone and the table turns with you. Any cue movement resets the bottom power gauge to 0. Drag that bar from 0 to 100 and release to shoot. Top spin sends the cue ball on after the hit, and bottom spin draws it back. Side english pushes the cue ball sideways off the first ball and off a cushion. The magnifier's left and right match the table you are looking at, and the white ring is the thickness.",
+    ko: "오른쪽 위, 음악 옆의 버튼으로 입체와 평면을 바꿉니다. 평면은 폰을 세운 것처럼 당구대 전체가 보입니다. 입체에서는 두 손가락을 벌리면 확대되고 좁히면 축소되며, 밀거나 폰을 기울이면 당구대가 돌아갑니다. 한 손으로 큐를 돌리고, 손이 끝에 닿으면 떼었다가 다른 곳에서 이어 돌립니다. 큐가 움직이면 하단 세기 게이지는 0으로 돌아갑니다. 그 막대를 0에서 100까지 끌어 손을 떼면 그 세기로 칩니다. 상단 당점은 맞은 뒤 수구가 따라가고, 하단 당점은 수구를 끌어 되돌립니다. 우측 당점은 쿠션에서 수구를 오른쪽으로 밀고, 좌측 당점은 왼쪽으로 밉니다.",
+    en: "The button to the right of the music control switches the 3D table and a flat one. Flat shows the whole table upright, the way a phone held vertically does. In 3D, spread two fingers to zoom in and pinch to zoom out; slide or tilt and the table turns. One hand turns the cue, and you can lift and continue from somewhere else. Any cue movement resets the bottom power gauge to 0. Drag that bar from 0 to 100 and release to shoot. Top spin sends the cue ball on after the hit, and bottom spin draws it back. Right english throws the cue ball to your right off a cushion, and left english throws it to your left.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {
