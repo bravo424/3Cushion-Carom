@@ -1,6 +1,6 @@
 # Three-cushion
 
-A pass-and-play three-cushion carom game in the browser. On a phone the table stands upright. Swipe the tip for spin, set power on the gauge along the bottom and release to shoot, and the live game stays in this browser if you refresh or leave the page by accident.
+A pass-and-play three-cushion carom game in the browser. The table is shown in 3D from the head of the cloth. Swipe the tip for spin, set power on the gauge along the bottom and release to shoot, and the live game stays in this browser if you refresh or leave the page by accident.
 
 Play it at <https://bravo424.github.io/3Cushion-Carom/>.
 
@@ -8,7 +8,8 @@ White is player 1. Yellow is player 2. Red is the object ball. A point requires 
 
 ## Play
 
-- Swing the cue to aim. Lift and continue from another spot on the cloth; the cue keeps its direction until you turn it. Moving the cue resets the power gauge to 0.
+- The view looks down the table, so the far balls stay in sight. One finger swings the cue. Lift and continue from another spot on the glass; the cue keeps its direction. Moving the cue resets the power gauge to 0.
+- Put both fingers on the glass and slide, or tilt the phone while they stay down. The table turns with that movement. One finger still only aims.
 - The bar along the bottom is the shot. Drag it from 0 to 100 and release. 100 is the hardest stroke. Releasing at 0 does not shoot.
 - Swipe the round tip for spin. The mark follows your finger. Up is follow, down is draw, left and right are side english. It sits at the lower right and slides to an open corner when a ball is underneath. Arrow keys nudge it.
 - On a keyboard, `A` and `D` nudge the aim, and space shoots the current gauge.

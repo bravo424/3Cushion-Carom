@@ -56,7 +56,7 @@ export function applyStrike(
   ball.wy = (extra * ax) / R
   ball.wx = -(extra * ay) / R
   // Positive wz is counter-clockwise from above: right english, so a head-on rail throws to the shooter's right.
-  ball.wz = sideAmt * (speed / R) * 0.62
+  ball.wz = sideAmt * (speed / R) * 0.95
 }
 
 function normalOf(rail: Rail): { x: number; y: number } {
@@ -183,13 +183,14 @@ function setSpinAlong(ball: BallState, along: number, dirX: number, dirY: number
 
 /**
  * Reflect off a cushion. Returns false when the ball is already leaving.
- * Follow that matched the incoming run is retied to the outgoing run, so a
- * cushion cannot turn it into a draw. Backspin the player put on the ball stays.
+ * Sidespin throws the rebound. Extra follow runs along the cushion, and
+ * backspin checks it. A plain slide is left alone so it does not check.
  */
 function bounce(ball: BallState, rail: Rail): boolean {
   const n = normalOf(rail)
   const vn = ball.vx * n.x + ball.vy * n.y
   if (vn >= -0.012) return false
+  const speedIn = Math.hypot(ball.vx, ball.vy)
   const alongIn = spinAlong(ball)
   const R = BALL_RADIUS
   const Jn = -(1 + cushionRestitution(vn)) * vn
@@ -197,18 +198,29 @@ function bounce(ball: BallState, rail: Rail): boolean {
   const ty = n.x
   const rx = -n.x * R
   const ry = -n.y * R
-  const vcx = ball.vx - ball.wz * ry
-  const vcy = ball.vy + ball.wz * rx
-  const vt = vcx * tx + vcy * ty
+  const vtCenter = ball.vx * tx + ball.vy * ty
+  const vtSpin = -ball.wz * ry * tx + ball.wz * rx * ty
   const factor = 1 + (R * R) / INERTIA
-  let Jt = -vt / factor
-  const cap = MU_CUSHION * Math.abs(Jn)
-  Jt = clamp(Jt, -cap, cap)
+  const slideCap = MU_CUSHION * Math.abs(Jn)
+  const JtSlide = clamp(-vtCenter / factor, -slideCap, slideCap)
+  const JtEnglish = clamp((-vtSpin * 2.4) / factor, -0.62 * Math.abs(Jn), 0.62 * Math.abs(Jn))
+  const Jt = JtSlide + JtEnglish
   ball.vx += Jn * n.x + Jt * tx
   ball.vy += Jn * n.y + Jt * ty
-  ball.wz += (-R * Jt) / INERTIA
+  ball.wz += (-R * JtEnglish) / INERTIA
+  const gear = alongIn < -0.05 ? alongIn : Math.max(0, alongIn - speedIn * 0.85)
+  if (Math.abs(vtCenter) > 0.2 && Math.abs(gear) > 0.05) {
+    const push = clamp(gear * 0.34, -1.45, 1.05) * Math.sign(vtCenter)
+    ball.vx += tx * push
+    ball.vy += ty * push
+  } else if (Math.abs(vtCenter) <= 0.2 && gear < -0.2) {
+    const normalOut = ball.vx * n.x + ball.vy * n.y
+    const cut = clamp(-gear * 0.06, 0, normalOut * 0.28)
+    ball.vx -= n.x * cut
+    ball.vy -= n.y * cut
+  }
   const speedOut = Math.hypot(ball.vx, ball.vy)
-  const kept = alongIn < -0.04 ? clamp(alongIn, -4.6, 0) : speedOut
+  const kept = alongIn < -0.04 ? clamp(alongIn, -5.2, 0) : speedOut
   setSpinAlong(ball, kept, ball.vx, ball.vy)
   const skin = 0.0004
   if (rail === "left") ball.x = Math.max(ball.x, BALL_RADIUS + skin)
@@ -239,6 +251,8 @@ function resolveBalls(a: BallState, b: BallState): void {
   }
   const relN = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
   if (relN >= -0.001) return
+  const alongA = spinAlong(a)
+  const alongB = spinAlong(b)
   const Jn = (-(1 + REST_BALL) * relN) / 2
   const tx = -ny
   const ty = nx
@@ -254,11 +268,29 @@ function resolveBalls(a: BallState, b: BallState): void {
   a.vy -= Jn * ny + Jt * ty
   b.vx += Jn * nx + Jt * tx
   b.vy += Jn * ny + Jt * ty
+  const throwV = clamp((a.wz - b.wz) * BALL_RADIUS * 0.2, -0.9, 0.9)
+  a.vx -= tx * throwV
+  a.vy -= ty * throwV
+  b.vx += tx * throwV
+  b.vy += ty * throwV
   const R = BALL_RADIUS
   a.wz += (nx * R * (-Jt * ty) - ny * R * (-Jt * tx)) / INERTIA
   b.wz += ((-nx) * R * (Jt * ty) - (-ny) * R * (Jt * tx)) / INERTIA
+  carryFollow(a, prevAx, prevAy, alongA)
+  carryFollow(b, prevBx, prevBy, alongB)
   reconcileSpin(a, prevAx, prevAy)
   reconcileSpin(b, prevBx, prevBy)
+}
+
+/** Follow that is still on the ball after contact keeps the ball moving forward. */
+function carryFollow(ball: BallState, prevVx: number, prevVy: number, alongBefore: number): void {
+  const prev = Math.hypot(prevVx, prevVy)
+  const speed = Math.hypot(ball.vx, ball.vy)
+  const excess = alongBefore - Math.max(speed, prev * 0.35)
+  if (prev < 0.35 || excess < 0.4) return
+  const kick = clamp(excess * 0.22, 0, 1.15)
+  ball.vx += (prevVx / prev) * kick
+  ball.vy += (prevVy / prev) * kick
 }
 
 /**
@@ -274,13 +306,13 @@ function reconcileSpin(ball: BallState, prevVx: number, prevVy: number): void {
   const prefer = Math.hypot(preferX, preferY)
   if (prev < 0.05 && prefer < 0.2) return
   const along = prev > 1e-4 ? (preferX * prevVx + preferY * prevVy) / prev : 0
-  if (speed < 0.12) {
-    const kept = along < 0 ? clamp(along, -4.6, 0) : clamp(along * 0.18, 0, 0.55)
+  if (speed < 0.2) {
+    const kept = along < 0 ? clamp(along, -5.2, 0) : clamp(along * 0.72, 0, 2.5)
     setSpinAlong(ball, kept, prevVx, prevVy)
     return
   }
-  const extraFollow = along > prev ? (along - prev) * 0.45 : 0
-  const kept = along < 0 ? clamp(along, -4.6, 0) : Math.min(speed + extraFollow, speed + 0.7)
+  const extraFollow = along > prev ? (along - prev) * 0.55 : 0
+  const kept = along < 0 ? clamp(along, -5.2, 0) : Math.min(speed + extraFollow, speed + 1.15)
   setSpinAlong(ball, kept, ball.vx, ball.vy)
 }
 

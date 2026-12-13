@@ -334,6 +334,73 @@ describe("carom physics", () => {
     expect(outgoing).toBeGreaterThan((hit?.speed ?? 0) * 0.62)
   })
 
+  it("throws a right-english rebound clearly to the shooter's right", () => {
+    const shoot = (side: number) => {
+      const balls = [
+        restBall("white", TABLE_LENGTH / 2, 0.28),
+        restBall("yellow", 0.2, 0.2),
+        restBall("red", TABLE_LENGTH - 0.2, 0.2),
+      ]
+      applyStrike(balls[0], Math.PI / 2, 3.4, 0, side)
+      const sim = simulate(balls, "white", { maxTime: 1.6 })
+      const hit = sim.events.find((event) => event.type === "cushion" && event.ballId === "white")
+      const later = sim.samples.find((sample) => hit && sample.t > hit.t + 0.28)
+      return later?.balls.find((ball) => ball.id === "white")
+    }
+    const plain = shoot(0)
+    const english = shoot(1)
+    expect((english?.x ?? 0) - (plain?.x ?? 0)).toBeGreaterThan(0.12)
+  })
+
+  it("lets follow run along a cushion and draw check up", () => {
+    const along = (follow: number) => {
+      const balls = [
+        restBall("white", 0.55, 0.34),
+        restBall("yellow", 2.4, 1.1),
+        restBall("red", 2.4, 0.25),
+      ]
+      applyStrike(balls[0], 0.55, 4.2, follow, 0)
+      const sim = simulate(balls, "white", { maxTime: 1.2 })
+      const hit = sim.events.find((event) => event.type === "cushion" && event.ballId === "white")
+      const window = sim.samples.filter((sample) => hit && sample.t > hit.t + 0.02 && sample.t < hit.t + 0.14)
+      const first = window[0]?.balls.find((ball) => ball.id === "white")
+      const last = window[window.length - 1]?.balls.find((ball) => ball.id === "white")
+      if (!first || !last) return 0
+      return last.x - first.x
+    }
+    expect(along(1)).toBeGreaterThan(along(0) + 0.015)
+    expect(along(-1)).toBeLessThan(along(0) - 0.015)
+  })
+
+  it("sends the cue ball on after a full hit with follow, and throws a cut with side", () => {
+    const followShot = (follow: number) => {
+      const balls = [
+        restBall("white", 0.5, CENTER_Y),
+        restBall("yellow", 2.4, 0.3),
+        restBall("red", 1.15, CENTER_Y),
+      ]
+      applyStrike(balls[0], 0, 3.2, follow, 0)
+      const sim = simulate(balls, "white", { maxTime: 1.3 })
+      return Math.max(...sim.samples.map((sample) => sample.balls.find((ball) => ball.id === "white")?.x ?? 0))
+    }
+    expect(followShot(1)).toBeGreaterThan(followShot(0) + 0.12)
+
+    const cut = (side: number) => {
+      const balls = [
+        restBall("white", 0.45, 0.5),
+        restBall("yellow", 2.4, 0.25),
+        restBall("red", 0.95, 0.56),
+      ]
+      applyStrike(balls[0], 0, 3.2, 0, side)
+      const sim = simulate(balls, "white", { maxTime: 0.7 })
+      return sim.balls.find((ball) => ball.id === "red")
+    }
+    const plain = cut(0)
+    const english = cut(1)
+    expect(plain && english).toBeTruthy()
+    expect(Math.hypot((english?.x ?? 0) - (plain?.x ?? 0), (english?.y ?? 0) - (plain?.y ?? 0))).toBeGreaterThan(0.03)
+  })
+
   it("stops a ball that is already resting", () => {
     const balls = [
       restBall("white", 0.4, 0.4),

@@ -29,12 +29,12 @@ const copy = {
   start: { ko: "대국 시작", en: "Start match" },
   startPractice: { ko: "연습 시작", en: "Start practice" },
   placeHint: {
-    ko: "내 공은 헤드라인 뒤로 끌어 놓습니다. 큐를 돌리는 것은 조준이고, 하단 게이지를 끌어 손을 떼면 칩니다.",
-    en: "Drag your ball behind the head string. The cue only aims. Drag the bottom gauge and release to shoot.",
+    ko: "내 공은 헤드라인 뒤로 끌어 놓습니다. 한 손으로 조준하고, 하단 게이지를 끌어 손을 떼면 칩니다.",
+    en: "Drag your ball behind the head string. Aim with one hand. Drag the bottom gauge and release to shoot.",
   },
   aimHint: {
-    ko: "큐를 돌려 방향을 잡습니다. 큐가 움직이면 게이지는 0입니다. 하단 막대를 0에서 100까지 끌어 손을 떼면 칩니다.",
-    en: "Turn the cue to aim. Moving the cue resets the gauge to 0. Drag the bottom bar from 0 to 100 and release to shoot.",
+    ko: "한 손으로 큐를 돌립니다. 두 손으로 누른 채 밀거나 폰을 기울이면 당구대가 돌아갑니다. 큐가 움직이면 게이지는 0입니다.",
+    en: "One hand turns the cue. With both hands down, slide or tilt the phone and the table turns with you. Moving the cue resets the gauge to 0.",
   },
   gauge: { ko: "세기", en: "Power" },
   shoot: { ko: "치기", en: "Shoot" },
@@ -114,8 +114,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 손이 화면 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 큐가 움직이면 하단 세기 게이지는 0으로 돌아갑니다. 그 막대를 0에서 100까지 끌어 손을 떼면 그 세기로 칩니다. 당점은 보통 오른쪽 아래에 있고, 공이 가리면 빈 모서리로 옮겨 갑니다. 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다. 공이 원 아래로 들어가면 원이 빈 모서리로 옮겨 갑니다.",
-    en: "Play with the table upright. Moving the cue only aims. If your finger runs out of room, lift and continue from somewhere else; the cue keeps its direction. Any cue movement resets the bottom power gauge to 0. Drag that bar from 0 to 100 and release to shoot at that power. Spin usually sits at the lower right and slides aside when a ball is under it. The circle magnifies the ball the cue is aimed at, and the white ring is the thickness. If a ball rolls under the circle, it moves to an open corner.",
+    ko: "당구대는 입체입니다. 한 손으로 큐를 돌리고, 손이 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 두 손으로 화면을 누른 채 밀거나 폰을 기울이면 당구대가 따라 돌아갑니다. 큐가 움직이면 하단 세기 게이지는 0으로 돌아갑니다. 그 막대를 0에서 100까지 끌어 손을 떼면 그 세기로 칩니다. 당점은 첫 공과 쿠션에서 공이 휘거나 따라가거나 죽게 만듭니다. 당점은 보통 오른쪽 아래에 있고, 공이 가리면 빈 모서리로 옮겨 갑니다. 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다.",
+    en: "The table is in 3D. One hand turns the cue, and you can lift and continue from somewhere else. With both hands on the glass, slide or tilt the phone and the table turns with you. Any cue movement resets the bottom power gauge to 0. Drag that bar from 0 to 100 and release to shoot. Spin changes how the cue ball leaves the first ball and how it comes off a cushion. The spin control usually sits at the lower right and slides aside when a ball is under it. The circle magnifies the ball the cue is aimed at, and the white ring is the thickness.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {

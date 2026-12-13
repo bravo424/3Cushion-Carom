@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { BALL_RADIUS, powerToSpeed } from "@/game/constants"
 import { applyCueAim, beginCueAim, type CueAim } from "@/game/cueGesture"
-import {
-  drawLoupe,
-  drawTable,
-  fitLayout,
-  physFromCanvas,
-  type DrawState,
-  type TableOrientation,
-} from "@/game/drawTable"
+import { drawLoupe, type DrawState, type TableOrientation } from "@/game/drawTable"
+import { orbitFromGesture } from "@/game/orbit"
+import { TableScene } from "@/game/tableScene"
 
 interface TableViewProps {
   state: DrawState
@@ -22,72 +17,144 @@ interface TableViewProps {
   forceOrientation?: TableOrientation
 }
 
-type Stroke = CueAim
+interface Orbit {
+  azimuth: number
+  polar: number
+  x: number
+  y: number
+  yaw: number
+  pitch: number
+  baseAlpha: number | null
+  baseBeta: number | null
+}
+
+function centroid(points: { x: number; y: number }[]): { x: number; y: number } {
+  const total = points.reduce((sum, point) => ({ x: sum.x + point.x, y: sum.y + point.y }), { x: 0, y: 0 })
+  return { x: total.x / points.length, y: total.y / points.length }
+}
 
 export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrientation, forceOrientation }: TableViewProps) {
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<TableScene | null>(null)
+  const pointers = useRef(new Map<number, { x: number; y: number }>())
+  const orbit = useRef<Orbit | null>(null)
+  const hold = useRef(false)
   const placing = useRef(false)
-  const stroke = useRef<Stroke | null>(null)
+  const stroke = useRef<CueAim | null>(null)
+  const tiltBridge = useRef<(event: DeviceOrientationEvent) => void>(() => {})
+  const tilt = useRef<(event: DeviceOrientationEvent) => void>((event) => tiltBridge.current(event))
   const [box, setBox] = useState({ w: 360, h: 520 })
-  const layout = fitLayout(box.w, box.h, forceOrientation)
+  const orientation: TableOrientation = forceOrientation ?? (box.h > box.w * 1.08 ? "portrait" : "landscape")
 
   useEffect(() => {
-    const node = wrapRef.current
-    if (!node) return
-    const measure = () => setBox({ w: node.clientWidth, h: Math.max(160, node.clientHeight) })
+    const host = hostRef.current
+    if (!host) return
+    const scene = new TableScene(host)
+    sceneRef.current = scene
+    const measure = () => setBox({ w: host.clientWidth, h: Math.max(160, host.clientHeight) })
     const observer = new ResizeObserver(measure)
-    observer.observe(node)
+    observer.observe(host)
     measure()
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      scene.dispose()
+      sceneRef.current = null
+      window.removeEventListener("deviceorientation", tilt.current)
+    }
   }, [])
 
   useEffect(() => {
-    onOrientation?.(layout.orientation)
-  }, [layout.orientation, onOrientation])
+    sceneRef.current?.setState({ ...state, orientation })
+  }, [state, orientation])
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    canvas.width = Math.max(1, Math.floor(layout.width * dpr))
-    canvas.height = Math.max(1, Math.floor(layout.height * dpr))
-    const ctx = canvas.getContext("2d")
-    if (!ctx) return
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    drawTable(ctx, layout, { ...state, orientation: layout.orientation })
-  }, [layout, state])
+    onOrientation?.(orientation)
+  }, [orientation, onOrientation])
 
-  function pointOf(event: React.PointerEvent<HTMLCanvasElement>): { x: number; y: number } | null {
-    const canvas = canvasRef.current
-    if (!canvas) return null
-    const rect = canvas.getBoundingClientRect()
-    const px = ((event.clientX - rect.left) / rect.width) * layout.width
-    const py = ((event.clientY - rect.top) / rect.height) * layout.height
-    return physFromCanvas(layout, px, py)
+  function pointOf(clientX: number, clientY: number): { x: number; y: number } | null {
+    return sceneRef.current?.clothPoint(clientX, clientY) ?? null
   }
 
-  function onPointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (disabled) return
+  function applyOrbit() {
+    const current = orbit.current
+    const scene = sceneRef.current
+    const fingers = [...pointers.current.values()]
+    if (!current || !scene || fingers.length < 2) return
+    const mid = centroid(fingers)
+    const next = orbitFromGesture(current, mid.x - current.x, mid.y - current.y, current.yaw, current.pitch)
+    scene.setView(next.azimuth, next.polar)
+  }
+
+  tiltBridge.current = (event) => {
+    const current = orbit.current
+    if (!current || event.alpha == null || event.beta == null) return
+    if (current.baseAlpha == null || current.baseBeta == null) {
+      current.baseAlpha = event.alpha
+      current.baseBeta = event.beta
+      return
+    }
+    let yaw = ((event.alpha - current.baseAlpha) * Math.PI) / 180
+    while (yaw > Math.PI) yaw -= Math.PI * 2
+    while (yaw < -Math.PI) yaw += Math.PI * 2
+    current.yaw = -yaw
+    current.pitch = ((event.beta - current.baseBeta) * Math.PI) / 180
+    applyOrbit()
+  }
+
+  async function enableTilt() {
+    const sensor = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }
+    if (typeof sensor.requestPermission === "function") {
+      try {
+        if ((await sensor.requestPermission()) !== "granted") return
+      } catch {
+        return
+      }
+    }
+    window.removeEventListener("deviceorientation", tilt.current)
+    window.addEventListener("deviceorientation", tilt.current)
+  }
+
+  function beginOrbit() {
+    const scene = sceneRef.current
+    const fingers = [...pointers.current.values()]
+    if (!scene || fingers.length < 2) return
+    const view = scene.getView()
+    const mid = centroid(fingers)
+    orbit.current = { ...view, x: mid.x, y: mid.y, yaw: 0, pitch: 0, baseAlpha: null, baseBeta: null }
+    stroke.current = null
+    placing.current = false
+    void enableTilt()
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
     event.currentTarget.setPointerCapture(event.pointerId)
-    const point = pointOf(event)
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pointers.current.size >= 2) {
+      beginOrbit()
+      return
+    }
+    if (disabled || hold.current || orbit.current) return
+    const point = pointOf(event.clientX, event.clientY)
     const cue = state.balls.find((ball) => ball.id === state.cueId)
     const nearCue =
-      state.placing &&
-      point &&
-      cue &&
-      Math.hypot(point.x - cue.x, point.y - cue.y) < BALL_RADIUS * 3.2
+      state.placing && point && cue && Math.hypot(point.x - cue.x, point.y - cue.y) < BALL_RADIUS * 3.2
     placing.current = Boolean(nearCue)
-    stroke.current =
-      point && cue && !nearCue
-        ? beginCueAim(state.aimAngle, point.x, point.y, cue.x, cue.y)
-        : null
-    if (nearCue) move(event)
+    stroke.current = point && cue && !nearCue ? beginCueAim(state.aimAngle, point.x, point.y, cue.x, cue.y) : null
+    if (nearCue && point) {
+      onPlace(point.x, point.y)
+      onCueMove()
+    }
   }
 
-  function move(event: React.PointerEvent<HTMLCanvasElement>) {
-    if (disabled || !event.currentTarget.hasPointerCapture(event.pointerId)) return
-    const point = pointOf(event)
+  function move(event: React.PointerEvent<HTMLDivElement>) {
+    if (!pointers.current.has(event.pointerId)) return
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (orbit.current) {
+      applyOrbit()
+      return
+    }
+    if (disabled || hold.current || pointers.current.size !== 1) return
+    const point = pointOf(event.clientX, event.clientY)
     if (!point) return
     if (placing.current) {
       onPlace(point.x, point.y)
@@ -101,26 +168,36 @@ export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrient
     onCueMove()
   }
 
-  function finish(event: React.PointerEvent<HTMLCanvasElement>) {
+  function finish(event: React.PointerEvent<HTMLDivElement>) {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
-    placing.current = false
-    stroke.current = null
+    pointers.current.delete(event.pointerId)
+    if (pointers.current.size < 2 && orbit.current) {
+      orbit.current = null
+      window.removeEventListener("deviceorientation", tilt.current)
+      hold.current = pointers.current.size > 0
+      stroke.current = null
+      placing.current = false
+      return
+    }
+    if (pointers.current.size === 0) {
+      hold.current = false
+      placing.current = false
+      stroke.current = null
+    }
   }
 
   return (
-    <div ref={wrapRef} className="relative h-full min-h-40 w-full overflow-hidden">
-      <canvas
-        ref={canvasRef}
-        className="absolute top-1/2 left-1/2 block -translate-x-1/2 -translate-y-1/2 touch-none rounded-2xl"
-        style={{ width: layout.width, height: layout.height }}
-        onPointerDown={onPointerDown}
-        onPointerMove={move}
-        onPointerUp={finish}
-        onPointerCancel={finish}
-        aria-label="table"
-      />
+    <div
+      ref={hostRef}
+      className="relative h-full min-h-40 w-full touch-none overflow-hidden"
+      onPointerDown={onPointerDown}
+      onPointerMove={move}
+      onPointerUp={finish}
+      onPointerCancel={finish}
+      aria-label="table"
+    >
       <span className="sr-only">{powerToSpeed(state.power).toFixed(1)}</span>
     </div>
   )
