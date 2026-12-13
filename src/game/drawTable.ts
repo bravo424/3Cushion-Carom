@@ -54,7 +54,7 @@ const BALL_TINT: Record<BallId, [string, string, string]> = {
 
 const stripePose = new Map<BallId, { roll: number; side: number; at: number }>()
 
-/** Turn the black band with the ball's spin, once per timestamp so the loupe does not double it. */
+/** Turn the marks with the ball's spin, once per timestamp so the loupe does not double it. */
 function stripeAngles(ball: DrawBall): { roll: number; side: number } {
   const now = performance.now()
   const prev = stripePose.get(ball.id) ?? { roll: 0, side: 0, at: now }
@@ -69,7 +69,7 @@ function stripeAngles(ball: DrawBall): { roll: number; side: number } {
   return next
 }
 
-/** Black band and spot, matching a carom ball, so the spin can be seen. */
+/** Two short strokes, one across and one upright, so the spin can be seen. */
 function paintStripe(ctx: CanvasRenderingContext2D, radius: number, ball: DrawBall): void {
   const pose = stripeAngles(ball)
   ctx.save()
@@ -77,12 +77,14 @@ function paintStripe(ctx: CanvasRenderingContext2D, radius: number, ball: DrawBa
   ctx.arc(0, 0, radius, 0, Math.PI * 2)
   ctx.clip()
   ctx.rotate(-pose.side)
-  const offset = Math.sin(pose.roll) * radius * 0.7
-  const thick = Math.max(1.5, radius * 0.26)
+  const offset = Math.sin(pose.roll) * radius * 0.42
+  const shift = Math.cos(pose.roll) * radius * 0.12
+  const thick = Math.max(1.2, radius * 0.16)
   ctx.fillStyle = "#161616"
-  ctx.fillRect(-radius * 1.3, offset - thick / 2, radius * 2.6, thick)
+  ctx.fillRect(shift - radius * 0.34, offset - thick / 2, radius * 0.46, thick)
+  ctx.fillRect(shift + radius * 0.08, offset - radius * 0.28, thick, radius * 0.4)
   ctx.beginPath()
-  ctx.arc(Math.cos(pose.roll) * radius * 0.42, Math.sin(pose.roll) * radius * 0.28 - radius * 0.08, radius * 0.13, 0, Math.PI * 2)
+  ctx.arc(shift - radius * 0.22, offset - radius * 0.22, radius * 0.09, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
 }

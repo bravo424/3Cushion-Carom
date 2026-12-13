@@ -237,7 +237,7 @@ function bounce(ball: BallState, rail: Rail): boolean {
   ball.wz = shedSidespin(ball.wz, JtEnglish)
   const gear = alongIn < -0.05 ? alongIn : Math.max(0, alongIn - speedIn * 0.85)
   if (Math.abs(vtCenter) > 0.2 && Math.abs(gear) > 0.05) {
-    const push = clamp(gear * 0.34, -1.45, 1.05) * Math.sign(vtCenter)
+    const push = clamp(gear * 0.34, -0.72, 1.05) * Math.sign(vtCenter)
     ball.vx += tx * push
     ball.vy += ty * push
   } else if (Math.abs(vtCenter) <= 0.2 && gear < -0.2) {
@@ -248,12 +248,16 @@ function bounce(ball: BallState, rail: Rail): boolean {
   }
   // Spin may change the angle. It does not raise the speed. Every rail gives some back.
   limitSpeed(ball, speedIn * 0.92)
+  // Reverse spin can shorten a running angle. It does not turn the ball around:
+  // the rebound keeps most of the speed it had along the cushion.
+  preserveTravel(ball, tx, ty, vtCenter, speedIn)
   const speedOut = Math.hypot(ball.vx, ball.vy)
-  // Draw stays on the ball so the next rail still checks. Follow is not stored
-  // above the outgoing speed, or the cloth would speed the ball up afterwards.
+  // A cushion keeps a little of the reverse, slower than the rebound itself.
+  // Storing the whole draw as a backward roll made the ball hook back at once.
+  // Follow is not stored above the outgoing speed, or the cloth would speed the ball up.
   // A plain slide becomes ordinary roll.
   let kept = speedOut
-  if (alongIn < -0.08) kept = clamp(alongIn * 0.75, -5.2, 0)
+  if (alongIn < -0.08) kept = clamp(alongIn * 0.18, -speedOut * 0.28, 0)
   setSpinAlong(ball, kept, ball.vx, ball.vy)
   const skin = 0.0004
   if (rail === "left") ball.x = Math.max(ball.x, BALL_RADIUS + skin)
@@ -318,6 +322,24 @@ function resolveBalls(a: BallState, b: BallState): void {
   const prevB = Math.hypot(prevBx, prevBy)
   if (prevA > 0.35) limitSpeed(a, prevA * 0.96)
   if (prevB > 0.35) limitSpeed(b, prevB * 0.96)
+}
+
+/**
+ * A ball that was running along a cushion still leaves that way.
+ * A reverse tip may shorten the tangent. If it would flip the ball around, the rebound keeps some of that forward speed.
+ * A ball sent mostly into the rail is left alone, so a square hit can still throw sideways.
+ */
+function preserveTravel(ball: BallState, tx: number, ty: number, vtIn: number, speedIn: number): void {
+  const vnIn = Math.sqrt(Math.max(0, speedIn * speedIn - vtIn * vtIn))
+  if (Math.abs(vtIn) < 0.5 || Math.abs(vtIn) < vnIn * 0.55) return
+  const vtOut = ball.vx * tx + ball.vy * ty
+  // A smaller angle in the same direction is a real check. Only a flipped tangent is pulled back.
+  if (vtOut * vtIn > 0) return
+  const floor = Math.abs(vtIn) * 0.38
+  const target = Math.sign(vtIn) * floor
+  const fix = target - vtOut
+  ball.vx += tx * fix
+  ball.vy += ty * fix
 }
 
 function limitSpeed(ball: BallState, maxSpeed: number): void {

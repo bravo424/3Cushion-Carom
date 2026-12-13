@@ -357,7 +357,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
           </div>
         </div>
         <div
-          className={`pointer-events-none absolute z-20 transition-all duration-300 ${
+          className={`absolute z-20 transition-all duration-300 ${
             {
               bl: "left-2 bottom-[max(10.4rem,calc(env(safe-area-inset-bottom)+9.6rem))]",
               br: "right-2 bottom-[max(8.6rem,calc(env(safe-area-inset-bottom)+7.8rem))]",
@@ -366,7 +366,20 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
             }[loupeAt]
           }`}
         >
-          <LoupeView size={narrow ? 112 : 148} state={{ ...tableState, cushions: null }} />
+          <LoupeView
+            size={narrow ? 112 : 148}
+            disabled={!aiming}
+            onNudge={(delta) => {
+              setAim((value) => {
+                let next = value + delta
+                while (next > Math.PI) next -= Math.PI * 2
+                while (next < -Math.PI) next += Math.PI * 2
+                return next
+              })
+              clearGauge()
+            }}
+            state={{ ...tableState, cushions: null }}
+          />
         </div>
         <div
           className={`absolute z-20 w-28 transition-all duration-300 ${

@@ -10,7 +10,7 @@ const BALL_COLOR: Record<BallId, string> = {
   red: "#e03632",
 }
 
-/** Glossy carom ball with a black band and a spot, so roll and sidespin read on the cloth. */
+/** Short horizontal and vertical marks on the facing side, so spin reads without a belt around the ball. */
 function ballTexture(color: string): THREE.CanvasTexture {
   const canvas = document.createElement("canvas")
   canvas.width = 512
@@ -19,10 +19,11 @@ function ballTexture(color: string): THREE.CanvasTexture {
   if (!ctx) return new THREE.CanvasTexture(canvas)
   ctx.fillStyle = color
   ctx.fillRect(0, 0, 512, 256)
-  ctx.fillStyle = "#141414"
-  ctx.fillRect(0, 104, 512, 48)
+  ctx.fillStyle = "#161616"
+  ctx.fillRect(214, 118, 78, 16)
+  ctx.fillRect(308, 72, 16, 70)
   ctx.beginPath()
-  ctx.arc(96, 62, 18, 0, Math.PI * 2)
+  ctx.arc(176, 96, 9, 0, Math.PI * 2)
   ctx.fill()
   const texture = new THREE.CanvasTexture(canvas)
   texture.colorSpace = THREE.SRGBColorSpace

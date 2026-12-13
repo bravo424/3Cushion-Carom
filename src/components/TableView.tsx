@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { BALL_RADIUS, powerToSpeed } from "@/game/constants"
-import { applyCueAim, beginCueAim, type CueAim } from "@/game/cueGesture"
+import { applyCueAim, beginCueAim, loupeAimNudge, type CueAim } from "@/game/cueGesture"
 import { drawLoupe, drawTable, fitLayout, physFromCanvas, type DrawState, type TableLayout, type TableOrientation } from "@/game/drawTable"
 import { orbitFromGesture, zoomFromPinch } from "@/game/orbit"
 import { TableScene } from "@/game/tableScene"
@@ -232,8 +232,19 @@ export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrient
   )
 }
 
-export function LoupeView({ state, size = 148 }: { state: DrawState; size?: number }) {
+export function LoupeView({
+  state,
+  size = 148,
+  disabled = false,
+  onNudge,
+}: {
+  state: DrawState
+  size?: number
+  disabled?: boolean
+  onNudge?: (delta: number) => void
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const last = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -247,14 +258,36 @@ export function LoupeView({ state, size = 148 }: { state: DrawState; size?: numb
     drawLoupe(ctx, size, state)
   }, [state, size])
 
+  function nudge(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (disabled || !onNudge || !last.current) return
+    const dx = event.clientX - last.current.x
+    const dy = event.clientY - last.current.y
+    last.current = { x: event.clientX, y: event.clientY }
+    const azimuth = state.flat ? Math.PI / 2 : (state.viewAzimuth ?? Math.PI / 2)
+    onNudge(loupeAimNudge(state.aimAngle, azimuth, dx, dy))
+  }
+
   return (
     <canvas
       ref={canvasRef}
       width={size}
       height={size}
-      className="block shrink-0 rounded-full"
+      className={`block shrink-0 rounded-full touch-none ${disabled ? "pointer-events-none" : "cursor-crosshair"}`}
       style={{ width: size, height: size }}
-      aria-hidden="true"
+      aria-label="loupe aim"
+      onPointerDown={(event) => {
+        if (disabled || !onNudge) return
+        event.stopPropagation()
+        event.currentTarget.setPointerCapture(event.pointerId)
+        last.current = { x: event.clientX, y: event.clientY }
+      }}
+      onPointerMove={nudge}
+      onPointerUp={() => {
+        last.current = null
+      }}
+      onPointerCancel={() => {
+        last.current = null
+      }}
     />
   )
 }

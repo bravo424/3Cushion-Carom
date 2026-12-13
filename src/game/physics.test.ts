@@ -466,6 +466,28 @@ describe("carom physics", () => {
     expect((english?.x ?? 0) - (plain?.x ?? 0)).toBeGreaterThan(0.04)
   })
 
+  it("keeps a cushion-first draw shot going after the rail", () => {
+    const balls = [
+      restBall("white", 1.2, 0.55),
+      restBall("yellow", 2.4, 1.15),
+      restBall("red", 2.5, 0.2),
+    ]
+    applyStrike(balls[0], Math.PI / 2, 2.4, -1, 0)
+    const sim = simulate(balls, "white", { maxTime: 2.2, railsOnly: true })
+    const hits = sim.events.filter((event) => event.type === "cushion" && event.ballId === "white")
+    const hit = hits[0]
+    const next = hits[1]?.t ?? 99
+    const window = sim.samples.filter((sample) => hit && sample.t > hit.t + 0.05 && sample.t < Math.min(next - 0.02, hit.t + 1.2))
+    const ys = window.map((sample) => sample.balls[0].y)
+    const lowest = Math.min(...ys)
+    const afterLow = ys.slice(ys.indexOf(lowest))
+    const climbed = Math.max(...afterLow) - lowest
+    expect(hit).toBeTruthy()
+    // It keeps going down the cloth. The old reverse hooked it back up near the rail it had just left.
+    expect(lowest).toBeLessThan(0.5)
+    expect(climbed).toBeLessThan(0.08)
+  })
+
   it("lets follow run along a cushion and draw check up", () => {
     const along = (follow: number) => {
       const balls = [

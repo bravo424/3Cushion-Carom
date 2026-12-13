@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { applyCueAim, beginCueAim } from "./cueGesture"
+import { applyCueAim, beginCueAim, LOUPE_AIM_GAIN, loupeAimNudge } from "./cueGesture"
 
 describe("cue aim", () => {
   it("keeps the cue direction when the finger comes down somewhere else", () => {
@@ -24,5 +24,13 @@ describe("cue aim", () => {
     while (gap > Math.PI) gap -= Math.PI * 2
     while (gap < -Math.PI) gap += Math.PI * 2
     expect(Math.abs(gap)).toBeLessThan(0.02)
+  })
+
+  it("turns the cue slowly when the finger drags inside the loupe", () => {
+    const drag = loupeAimNudge(Math.PI, Math.PI / 2, 80, 0)
+    expect(drag).toBeGreaterThan(0)
+    expect(drag).toBeLessThan(0.16)
+    expect(drag).toBeCloseTo(80 * LOUPE_AIM_GAIN, 5)
+    expect(loupeAimNudge(Math.PI, Math.PI / 2, -40, 0)).toBeLessThan(0)
   })
 })
