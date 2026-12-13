@@ -6,7 +6,7 @@ import { Frame } from "@/components/Frame"
 import { SpinPad } from "@/components/SpinPad"
 import { LoupeView, TableView, pullToPower } from "@/components/TableView"
 import type { TableOrientation } from "@/game/drawTable"
-import { loupeCorner, type LoupeCorner } from "@/game/loupeCorner"
+import { placeControls, type LoupeCorner } from "@/game/loupeCorner"
 import { TableAudio } from "@/audio/tableAudio"
 import { clamp, powerToSpeed, SHOT_PLAYBACK } from "@/game/constants"
 import { ARM_PULL, keepShotPower } from "@/game/cueGesture"
@@ -50,6 +50,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const [shownMatch, setShownMatch] = useState<MatchState | null>(null)
   const [orientation, setOrientation] = useState<TableOrientation>("portrait")
   const [loupeAt, setLoupeAt] = useState<LoupeCorner>("bl")
+  const [spinAt, setSpinAt] = useState<LoupeCorner>("br")
   const [cueBack, setCueBack] = useState(0)
   const [stroking, setStroking] = useState(false)
   const strokeToken = useRef(0)
@@ -199,8 +200,10 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
 
   const balls = override ?? match.balls
   useEffect(() => {
-    setLoupeAt((current) => loupeCorner(balls, orientation, current))
-  }, [balls, orientation])
+    const next = placeControls(balls, orientation, loupeAt, spinAt)
+    setLoupeAt(next.loupe)
+    setSpinAt(next.spin)
+  }, [balls, orientation, loupeAt, spinAt])
   const guidePoints = useMemo(() => {
     if (!guide || rolling) return null
     return guide.samples
@@ -296,7 +299,16 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
         >
           <LoupeView size={narrow ? 112 : 148} state={{ ...tableState, cushions: null }} />
         </div>
-        <div className="absolute right-2 bottom-[max(0.4rem,env(safe-area-inset-bottom))] z-20 w-28">
+        <div
+          className={`absolute z-20 w-28 transition-all duration-300 ${
+            {
+              br: "right-2 bottom-[max(0.4rem,env(safe-area-inset-bottom))]",
+              tr: "top-14 right-2",
+              tl: "top-14 left-2",
+              bl: "left-2 bottom-[max(7.4rem,calc(env(safe-area-inset-bottom)+6.6rem))]",
+            }[spinAt]
+          }`}
+        >
           <SpinPad
             side={side}
             follow={follow}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { applyCueDrag, beginCueStroke, keepShotPower, shouldFire, type CueDrag } from "./cueGesture"
 
 function drag(aim = Math.PI): CueDrag {
-  return { aim, pull: 0, travel: 0, locked: false, anchor: aim, baseAim: aim }
+  return { aim, pull: 0, travel: 0, locked: false, anchor: aim, baseAim: aim, pullAim: null, spoiled: false }
 }
 
 describe("cue gesture", () => {
@@ -87,6 +87,49 @@ describe("cue gesture", () => {
     }
     expect(drawn.locked).toBe(false)
     expect(drawn.pull).toBe(0)
+    expect(shouldFire(drawn)).toBe(false)
+  })
+
+  it("cancels the pull when the cue direction changes, so letting go does not shoot", () => {
+    const cue = { x: 2.1, y: 0.71 }
+    const drawn = drag(0)
+    let x = cue.x - 0.2
+    for (let step = 0; step < 8; step++) {
+      const next = x - 0.02
+      applyCueDrag(drawn, next - x, 0, cue.x, cue.y, next, cue.y)
+      x = next
+    }
+    expect(shouldFire(drawn)).toBe(true)
+    const finger = { x, y: cue.y }
+    const turned = { x: finger.x - 0.01, y: cue.y + 0.08 }
+    applyCueDrag(drawn, turned.x - finger.x, turned.y - finger.y, cue.x, cue.y, turned.x, turned.y)
+    expect(drawn.pull).toBe(0)
+    expect(shouldFire(drawn)).toBe(false)
+    let again = turned
+    for (let step = 0; step < 8; step++) {
+      const next = { x: again.x - 0.02, y: again.y }
+      applyCueDrag(drawn, next.x - again.x, next.y - again.y, cue.x, cue.y, next.x, next.y)
+      again = next
+    }
+    expect(shouldFire(drawn)).toBe(false)
+  })
+
+  it("cancels a pull when the aim creeps a few degrees while drawing", () => {
+    const cue = { x: 2.1, y: 0.71 }
+    const drawn = drag(0)
+    let finger = { x: cue.x - 0.2, y: cue.y }
+    for (let step = 0; step < 8; step++) {
+      const next = { x: finger.x - 0.02, y: finger.y }
+      applyCueDrag(drawn, next.x - finger.x, next.y - finger.y, cue.x, cue.y, next.x, next.y)
+      finger = next
+    }
+    expect(shouldFire(drawn)).toBe(true)
+    for (let step = 0; step < 6; step++) {
+      const next = { x: finger.x - 0.004, y: finger.y + 0.012 }
+      applyCueDrag(drawn, next.x - finger.x, next.y - finger.y, cue.x, cue.y, next.x, next.y)
+      finger = next
+    }
+    expect(drawn.spoiled).toBe(true)
     expect(shouldFire(drawn)).toBe(false)
   })
 

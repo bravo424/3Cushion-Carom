@@ -115,8 +115,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 손이 화면 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 당점은 오른쪽 아래에서 언제든 옮깁니다. 큐를 그 방향 그대로 뒤로 당겼다가 손을 떼야 공이 나갑니다. 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다. 공이 원 아래로 들어가면 원이 빈 모서리로 옮겨 갑니다.",
-    en: "Play with the table upright. Moving the cue only aims. If your finger runs out of room, lift and continue from somewhere else; the cue keeps its direction. Set spin at the lower right at any time. The shot fires only when you pull the cue straight back along its own line and release. The circle magnifies the ball the cue is aimed at, and the white ring is the thickness. If a ball rolls under the circle, it moves to an open corner.",
+    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 손이 화면 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 당점은 보통 오른쪽 아래에 있고, 공이 가리면 빈 모서리로 옮겨 갑니다. 큐를 그 방향 그대로 뒤로 당겼다가 손을 떼야 공이 나갑니다. 당기는 중에 방향이 바뀌면 힘 조절은 취소되고, 그 손을 떼도 치지 않습니다. 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다. 공이 원 아래로 들어가면 원이 빈 모서리로 옮겨 갑니다.",
+    en: "Play with the table upright. Moving the cue only aims. If your finger runs out of room, lift and continue from somewhere else; the cue keeps its direction. Spin usually sits at the lower right and slides aside when a ball is under it. The shot fires only when you pull the cue straight back along its own line and release. If the aim changes while you are pulling, that pull is cancelled and letting go does not shoot. The circle magnifies the ball the cue is aimed at, and the white ring is the thickness. If a ball rolls under the circle, it moves to an open corner.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {

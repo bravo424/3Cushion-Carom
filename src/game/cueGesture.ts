@@ -12,6 +12,10 @@ export interface CueDrag {
   anchor: number
   /** Cue direction when this touch began. Later movement is added to it. */
   baseAim: number
+  /** Aim when this pull locked. A turn away from it cancels the pull. */
+  pullAim: number | null
+  /** This touch changed direction during a pull, so releasing it must not shoot. */
+  spoiled: boolean
 }
 
 function wrapAngle(delta: number): number {
@@ -25,7 +29,7 @@ function wrapAngle(delta: number): number {
 export function beginCueStroke(aim: number, fingerX: number, fingerY: number, cueX: number, cueY: number): CueDrag {
   const dist = Math.hypot(fingerX - cueX, fingerY - cueY)
   const anchor = dist < 1e-4 ? aim : Math.atan2(cueY - fingerY, cueX - fingerX)
-  return { aim, pull: 0, travel: 0, locked: false, anchor, baseAim: aim }
+  return { aim, pull: 0, travel: 0, locked: false, anchor, baseAim: aim, pullAim: null, spoiled: false }
 }
 
 /**
@@ -53,11 +57,24 @@ export function applyCueDrag(
   // 1 is straight away from the ball. A sideways aim stays near 0 even when the finger drifts outward.
   const radial = dist < 1e-4 || moved < 1e-6 ? 0 : ((fingerX - cueX) * dx + (fingerY - cueY) * dy) / (dist * moved)
   const straight = radial > 0.85
+  const drifted = drawn.pullAim !== null && Math.abs(wrapAngle(newAim - drawn.pullAim)) > 0.09
+  if (drawn.spoiled || drifted || (drawn.locked && turned > 0.12)) {
+    drawn.spoiled = true
+    drawn.aim = newAim
+    drawn.baseAim = newAim
+    drawn.anchor = fingerAim
+    drawn.travel = 0
+    drawn.pull = 0
+    drawn.locked = false
+    drawn.pullAim = null
+    return "aim"
+  }
   if (turned > 0.12 || (!drawn.locked && !straight)) {
     drawn.aim = newAim
     drawn.travel = 0
     drawn.pull = 0
     drawn.locked = false
+    drawn.pullAim = null
     return "aim"
   }
   drawn.aim = newAim
@@ -67,6 +84,7 @@ export function applyCueDrag(
       if (drawn.travel >= ARM_PULL) {
         drawn.locked = true
         drawn.pull = drawn.travel
+        drawn.pullAim = newAim
       }
       return drawn.locked ? "pull" : "aim"
     }
@@ -78,13 +96,14 @@ export function applyCueDrag(
     drawn.locked = false
     drawn.travel = 0
     drawn.pull = 0
+    drawn.pullAim = null
     return "aim"
   }
   return "pull"
 }
 
 export function shouldFire(drawn: CueDrag): boolean {
-  return drawn.locked && drawn.pull >= FIRE_PULL
+  return drawn.locked && !drawn.spoiled && drawn.pull >= FIRE_PULL
 }
 
 /**
