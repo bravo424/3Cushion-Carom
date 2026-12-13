@@ -8,6 +8,7 @@ import { PowerGauge } from "@/components/PowerGauge"
 import { LoupeView, TableView } from "@/components/TableView"
 import type { TableOrientation } from "@/game/drawTable"
 import { placeControls, type LoupeCorner } from "@/game/loupeCorner"
+import { HOME_VIEW } from "@/game/orbit"
 import { TableAudio } from "@/audio/tableAudio"
 import { clamp, gaugeToPower, powerToSpeed, SHOT_PLAYBACK } from "@/game/constants"
 import { formatThickness } from "@/game/format"
@@ -51,6 +52,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const [resultOpen, setResultOpen] = useState(match.over)
   const [shownMatch, setShownMatch] = useState<MatchState | null>(null)
   const [orientation, setOrientation] = useState<TableOrientation>("portrait")
+  const [viewAzimuth, setViewAzimuth] = useState(HOME_VIEW.azimuth)
   const [loupeAt, setLoupeAt] = useState<LoupeCorner>("bl")
   const [spinAt, setSpinAt] = useState<LoupeCorner>("br")
   const [cueBack, setCueBack] = useState(0)
@@ -255,8 +257,10 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
     guide: settings.guide ? guidePoints : null,
     cushions: rolling ? cushions : null,
     side,
+    follow,
     cueBack,
     orientation,
+    viewAzimuth,
   }
 
   return (
@@ -273,6 +277,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
           disabled={rolling || stroking || match.over}
           forceOrientation={narrow ? "portrait" : undefined}
           onOrientation={setOrientation}
+          onView={setViewAzimuth}
           onAim={setAim}
           onCueMove={clearGauge}
           onPlace={(x, y) => onMatch(placeCueBall(match, x, y))}

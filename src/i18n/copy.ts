@@ -114,8 +114,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "당구대는 입체입니다. 한 손으로 큐를 돌리고, 손이 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 두 손으로 화면을 누른 채 밀거나 폰을 기울이면 당구대가 따라 돌아갑니다. 큐가 움직이면 하단 세기 게이지는 0으로 돌아갑니다. 그 막대를 0에서 100까지 끌어 손을 떼면 그 세기로 칩니다. 당점은 첫 공과 쿠션에서 공이 휘거나 따라가거나 죽게 만듭니다. 당점은 보통 오른쪽 아래에 있고, 공이 가리면 빈 모서리로 옮겨 갑니다. 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다.",
-    en: "The table is in 3D. One hand turns the cue, and you can lift and continue from somewhere else. With both hands on the glass, slide or tilt the phone and the table turns with you. Any cue movement resets the bottom power gauge to 0. Drag that bar from 0 to 100 and release to shoot. Spin changes how the cue ball leaves the first ball and how it comes off a cushion. The spin control usually sits at the lower right and slides aside when a ball is under it. The circle magnifies the ball the cue is aimed at, and the white ring is the thickness.",
+    ko: "당구대는 입체입니다. 한 손으로 큐를 돌리고, 손이 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 두 손으로 화면을 누른 채 밀거나 폰을 기울이면 당구대가 따라 돌아갑니다. 큐가 움직이면 하단 세기 게이지는 0으로 돌아갑니다. 그 막대를 0에서 100까지 끌어 손을 떼면 그 세기로 칩니다. 상단 당점은 맞은 뒤 수구가 따라가고, 하단 당점은 수구를 끌어 되돌립니다. 옆회전은 첫 공과 쿠션에서 공을 옆으로 밉니다. 확대 원의 좌우는 지금 보는 당구대와 같고, 흰 원은 맞을 두께입니다.",
+    en: "The table is in 3D. One hand turns the cue, and you can lift and continue from somewhere else. With both hands on the glass, slide or tilt the phone and the table turns with you. Any cue movement resets the bottom power gauge to 0. Drag that bar from 0 to 100 and release to shoot. Top spin sends the cue ball on after the hit, and bottom spin draws it back. Side english pushes the cue ball sideways off the first ball and off a cushion. The magnifier's left and right match the table you are looking at, and the white ring is the thickness.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {

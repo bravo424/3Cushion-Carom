@@ -13,6 +13,8 @@ interface TableViewProps {
   onCueMove: () => void
   onPlace: (x: number, y: number) => void
   onOrientation?: (orientation: TableOrientation) => void
+  /** Camera orbit, so the loupe can share the table's left and right. */
+  onView?: (azimuth: number) => void
   /** Keep the table upright even when the box around it is short. */
   forceOrientation?: TableOrientation
 }
@@ -33,7 +35,7 @@ function centroid(points: { x: number; y: number }[]): { x: number; y: number } 
   return { x: total.x / points.length, y: total.y / points.length }
 }
 
-export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrientation, forceOrientation }: TableViewProps) {
+export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrientation, onView, forceOrientation }: TableViewProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<TableScene | null>(null)
   const pointers = useRef(new Map<number, { x: number; y: number }>())
@@ -43,6 +45,8 @@ export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrient
   const stroke = useRef<CueAim | null>(null)
   const tiltBridge = useRef<(event: DeviceOrientationEvent) => void>(() => {})
   const tilt = useRef<(event: DeviceOrientationEvent) => void>((event) => tiltBridge.current(event))
+  const onViewRef = useRef(onView)
+  onViewRef.current = onView
   const [box, setBox] = useState({ w: 360, h: 520 })
   const orientation: TableOrientation = forceOrientation ?? (box.h > box.w * 1.08 ? "portrait" : "landscape")
 
@@ -51,6 +55,7 @@ export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrient
     if (!host) return
     const scene = new TableScene(host)
     sceneRef.current = scene
+    onViewRef.current?.(scene.getView().azimuth)
     const measure = () => setBox({ w: host.clientWidth, h: Math.max(160, host.clientHeight) })
     const observer = new ResizeObserver(measure)
     observer.observe(host)
@@ -83,6 +88,7 @@ export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrient
     const mid = centroid(fingers)
     const next = orbitFromGesture(current, mid.x - current.x, mid.y - current.y, current.yaw, current.pitch)
     scene.setView(next.azimuth, next.polar)
+    onViewRef.current?.(next.azimuth)
   }
 
   tiltBridge.current = (event) => {

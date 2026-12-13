@@ -61,16 +61,29 @@ describe("carom physics", () => {
     expect(sucked).toBe(false)
   })
 
-  it("draws the cue ball back after a full hit", () => {
-    const balls = [
-      restBall("white", 0.55, CENTER_Y),
-      restBall("yellow", 2.5, 0.22),
-      restBall("red", 1.15, CENTER_Y),
-    ]
-    applyStrike(balls[0], 0, 3.1, -1, 0)
-    const sim = simulate(balls, "white", { maxTime: 1.1 })
-    const whiteXs = sim.samples.map((sample) => sample.balls.find((ball) => ball.id === "white")?.x ?? 0)
-    expect(Math.min(...whiteXs)).toBeLessThan(0.7)
+  it("draws the cue ball back after a full hit and follows through with top spin", () => {
+    const place = (follow: number) => {
+      const balls = [
+        restBall("white", 0.5, CENTER_Y),
+        restBall("yellow", 2.4, 0.25),
+        restBall("red", 1.15, CENTER_Y),
+      ]
+      applyStrike(balls[0], 0, 3.2, follow, 0)
+      const sim = simulate(balls, "white", { maxTime: 1.2 })
+      const hit = sim.events.find((event) => event.type === "ball" && event.ballId === "red")
+      const later = sim.samples.find((sample) => hit && sample.t > hit.t + 0.55 && sample.t < hit.t + 0.72)
+      const white = later?.balls.find((ball) => ball.id === "white")
+      return { contact: hit?.x ?? 0, x: white?.x ?? 0 }
+    }
+    const draw = place(-1)
+    const stun = place(0)
+    const follow = place(1)
+    expect(draw.x).toBeLessThan(draw.contact - 0.25)
+    expect(follow.x).toBeGreaterThan(follow.contact + 0.22)
+    expect(stun.x).toBeGreaterThan(stun.contact - 0.05)
+    expect(stun.x).toBeLessThan(stun.contact + 0.2)
+    expect(draw.x).toBeLessThan(stun.x - 0.2)
+    expect(follow.x).toBeGreaterThan(stun.x + 0.15)
   })
 
   it("lets right english change the rebound", () => {
@@ -81,7 +94,10 @@ describe("carom physics", () => {
         restBall("red", TABLE_LENGTH - 0.2, 0.2),
       ]
       applyStrike(balls[0], Math.PI / 2, 3.4, 0, side)
-      return simulate(balls, "white", { maxTime: 3.2 }).balls.find((ball) => ball.id === "white")
+      const sim = simulate(balls, "white", { maxTime: 1.6 })
+      const hit = sim.events.find((event) => event.type === "cushion" && event.ballId === "white")
+      const later = sim.samples.find((sample) => hit && sample.t > hit.t + 0.25)
+      return later?.balls.find((ball) => ball.id === "white")
     }
     const plain = shoot(0)
     const english = shoot(1)

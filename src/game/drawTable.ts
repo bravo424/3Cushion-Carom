@@ -30,9 +30,13 @@ export interface DrawState {
   guide: DrawBall[] | null
   cushions: number | null
   side: number
+  /** Topspin is positive, draw is negative. The loupe marks this on the ghost. */
+  follow?: number
   /** How far the cue is drawn back, in meters. Zero rests the tip against the ball. */
   cueBack?: number
   orientation?: TableOrientation
+  /** Orbit of the 3D camera. The loupe uses it so left and right match the table. */
+  viewAzimuth?: number
 }
 
 const VISUAL_SCALE = 1.38
@@ -497,12 +501,72 @@ function ghostOnAim(cue: DrawBall, target: DrawBall, angle: number): { x: number
   return { x: cue.x + ax * travel, y: cue.y + ay * travel }
 }
 
-/** Magnified view of the ball the cue is aimed at, with the cue ball drawn where it will meet it. */
+/**
+ * Screen axes of the 3D camera, in table coordinates.
+ * At the default view the camera sits at the head, and the shooter's right is
+ * decreasing y. The old portrait map pointed the other way, which swapped the loupe.
+ */
+export function cameraAxes(azimuth: number): { rightX: number; rightY: number; forwardX: number; forwardY: number } {
+  return {
+    rightX: Math.cos(azimuth),
+    rightY: -Math.sin(azimuth),
+    forwardX: -Math.sin(azimuth),
+    forwardY: -Math.cos(azimuth),
+  }
+}
+
+/** A table point in the loupe. Forward on the cloth is up the circle. */
+export function loupePoint(
+  azimuth: number,
+  focusX: number,
+  focusY: number,
+  x: number,
+  y: number,
+  zoom: number,
+  size: number,
+): { px: number; py: number } {
+  const axes = cameraAxes(azimuth)
+  const dx = x - focusX
+  const dy = y - focusY
+  const screenX = dx * axes.rightX + dy * axes.rightY
+  const into = dx * axes.forwardX + dy * axes.forwardY
+  return { px: size / 2 + screenX * zoom, py: size / 2 - into * zoom }
+}
+
+function paintDisc(ctx: CanvasRenderingContext2D, px: number, py: number, radius: number, id: BallId): void {
+  const palette =
+    id === "white"
+      ? ["#fffdf8", "#e4ddd0", "#9a9388"]
+      : id === "yellow"
+        ? ["#ffe7a0", "#e0b03a", "#8d6414"]
+        : ["#ff7a70", "#c53630", "#701816"]
+  ctx.save()
+  ctx.translate(px, py)
+  ctx.fillStyle = "rgba(0,0,0,0.28)"
+  ctx.beginPath()
+  ctx.ellipse(1.2, radius * 0.72, radius * 0.85, radius * 0.36, 0, 0, Math.PI * 2)
+  ctx.fill()
+  const body = ctx.createRadialGradient(-radius * 0.35, -radius * 0.4, radius * 0.15, 0, 0, radius)
+  body.addColorStop(0, palette[0])
+  body.addColorStop(0.55, palette[1])
+  body.addColorStop(1, palette[2])
+  ctx.beginPath()
+  ctx.arc(0, 0, radius, 0, Math.PI * 2)
+  ctx.fillStyle = body
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(-radius * 0.32, -radius * 0.36, radius * 0.22, 0, Math.PI * 2)
+  ctx.fillStyle = "rgba(255,255,255,0.75)"
+  ctx.fill()
+  ctx.restore()
+}
+
+/** Magnified view of the ball the cue is aimed at. Left and right match the 3D camera. */
 export function drawLoupe(ctx: CanvasRenderingContext2D, size: number, state: DrawState): void {
-  const layout = computeLayout(960, state.orientation ?? "landscape")
   const cue = state.balls.find((ball) => ball.id === state.cueId)
   const target = cue && state.showCue ? ballInAim(state.balls, state.cueId, state.aimAngle) : null
   const focus = target ?? cue
+  const azimuth = state.viewAzimuth ?? Math.PI / 2
   ctx.clearRect(0, 0, size, size)
   ctx.save()
   ctx.beginPath()
@@ -513,33 +577,59 @@ export function drawLoupe(ctx: CanvasRenderingContext2D, size: number, state: Dr
     ctx.beginPath()
     ctx.arc(size / 2, size / 2, size / 2 - 3, 0, Math.PI * 2)
     ctx.clip()
-    const center = canvasFromPhys(layout, focus.x, focus.y)
-    const ppm = pixelsPerMeter(layout)
-    const view = (target ? BALL_DIAMETER * 3.7 : BALL_DIAMETER * 2.5) * ppm
-    const zoom = (size * 0.9) / view
-    ctx.translate(size / 2, size / 2)
-    ctx.scale(zoom, zoom)
-    ctx.translate(-center.px, -center.py)
-    drawWorld(ctx, layout, { ...state, cushions: null, guide: null }, VISUAL_SCALE)
-    const aim = aimOnCanvas(layout, state.aimAngle)
+    const span = target ? BALL_DIAMETER * 3.7 : BALL_DIAMETER * 2.6
+    const zoom = (size * 0.9) / span
+    const project = (x: number, y: number) => loupePoint(azimuth, focus.x, focus.y, x, y, zoom, size)
+    const ax = Math.cos(state.aimAngle)
+    const ay = Math.sin(state.aimAngle)
+    const ahead = project(focus.x + ax, focus.y + ay)
+    const aimX = ahead.px - size / 2
+    const aimY = ahead.py - size / 2
+    const aimSpan = Math.hypot(aimX, aimY) || 1
     ctx.beginPath()
-    ctx.moveTo(center.px - aim.x * 240, center.py - aim.y * 240)
-    ctx.lineTo(center.px + aim.x * 240, center.py + aim.y * 240)
-    ctx.strokeStyle = "rgba(246, 237, 216, 0.85)"
+    ctx.moveTo(size / 2 - (aimX / aimSpan) * size, size / 2 - (aimY / aimSpan) * size)
+    ctx.lineTo(size / 2 + (aimX / aimSpan) * size, size / 2 + (aimY / aimSpan) * size)
+    ctx.strokeStyle = "rgba(246, 237, 216, 0.8)"
     ctx.lineWidth = 1.4
     ctx.stroke()
-    if (target) {
-      const ghost = ghostOnAim(cue, target, state.aimAngle)
-      if (ghost) {
-        const at = canvasFromPhys(layout, ghost.x, ghost.y)
-        const radius = BALL_RADIUS * VISUAL_SCALE * ppm
+    const ghost = target ? ghostOnAim(cue, target, state.aimAngle) : null
+    const shaftFrom = ghost ?? cue
+    const tail = project(shaftFrom.x - ax * 0.22, shaftFrom.y - ay * 0.22)
+    const tip = project(shaftFrom.x, shaftFrom.y)
+    ctx.beginPath()
+    ctx.moveTo(tip.px, tip.py)
+    ctx.lineTo(tail.px, tail.py)
+    ctx.strokeStyle = "#c9843a"
+    ctx.lineWidth = 3.2
+    ctx.lineCap = "round"
+    ctx.stroke()
+    for (const id of ["red", "yellow", "white"] as const) {
+      const ball = state.balls.find((item) => item.id === id)
+      if (!ball) continue
+      const at = project(ball.x, ball.y)
+      paintDisc(ctx, at.px, at.py, BALL_RADIUS * zoom, id)
+    }
+    if (ghost) {
+      const at = project(ghost.x, ghost.y)
+      const radius = BALL_RADIUS * zoom
+      ctx.beginPath()
+      ctx.arc(at.px, at.py, radius, 0, Math.PI * 2)
+      ctx.fillStyle = "rgba(255, 253, 248, 0.28)"
+      ctx.fill()
+      ctx.lineWidth = 1.7
+      ctx.strokeStyle = "#f6edd8"
+      ctx.stroke()
+      if (Math.hypot(state.side, state.follow ?? 0) > 0.04) {
         ctx.beginPath()
-        ctx.arc(at.px, at.py, radius, 0, Math.PI * 2)
-        ctx.fillStyle = "rgba(255, 253, 248, 0.28)"
+        ctx.arc(
+          at.px + state.side * radius * 0.58,
+          at.py - (state.follow ?? 0) * radius * 0.58,
+          Math.max(2, radius * 0.16),
+          0,
+          Math.PI * 2,
+        )
+        ctx.fillStyle = "#8d1d1a"
         ctx.fill()
-        ctx.lineWidth = 1.7
-        ctx.strokeStyle = "#f6edd8"
-        ctx.stroke()
       }
     }
   }

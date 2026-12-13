@@ -11,10 +11,10 @@ White is player 1. Yellow is player 2. Red is the object ball. A point requires 
 - The view looks down the table, so the far balls stay in sight. One finger swings the cue. Lift and continue from another spot on the glass; the cue keeps its direction. Moving the cue resets the power gauge to 0.
 - Put both fingers on the glass and slide, or tilt the phone while they stay down. The table turns with that movement. One finger still only aims.
 - The bar along the bottom is the shot. Drag it from 0 to 100 and release. 100 is the hardest stroke. Releasing at 0 does not shoot.
-- Swipe the round tip for spin. The mark follows your finger. Up is follow, down is draw, left and right are side english. It sits at the lower right and slides to an open corner when a ball is underneath. Arrow keys nudge it.
+- Swipe the round tip for spin. The mark follows your finger. Up is follow: after the cue ball meets another ball it runs on. Down is draw: the cue ball is pulled back. Left and right are side english. The control sits at the lower right and slides to an open corner when a ball is underneath. Arrow keys nudge it.
 - On a keyboard, `A` and `D` nudge the aim, and space shoots the current gauge.
 - The dashed line is the cue ball's path until it meets the first ball, at the current speed and spin. Turn **Guide** off if you want the diamonds only.
-- The circle magnifies the ball the cue is aimed at. The pale ring is where the cue ball will meet it, so a thin hit and a full hit read differently. If a ball rolls under that circle, the circle slides to an open corner and comes back to the lower left once the corner is clear.
+- The circle magnifies the ball the cue is aimed at, with the same left and right as the table in front of you. The pale ring is where the cue ball will meet it, so a thin hit and a full hit read differently. A red mark on that ring is the tip. If a ball rolls under that circle, the circle slides to an open corner and comes back to the lower left once the corner is clear.
 - **Undo** takes back the last shot, including the one that ended the match.
 - Before the break, drag your cue ball anywhere in the baulk, behind the head string.
 

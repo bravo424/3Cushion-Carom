@@ -83,7 +83,14 @@ function applyCloth(ball: BallState, dt: number): void {
   const slipY = ball.vy + R * ball.wx
   const slip = Math.hypot(slipX, slipY)
   if (slip > 0.004) {
-    const a = Math.min(MU_SLIDE * GRAVITY, slip / (dt * factor))
+    // A ball that has nearly stopped while still spinning is the draw or follow
+    // after a full hit. The cloth grabs there, so the cue ball comes back or
+    // runs on instead of sitting. A ball that is still running keeps the
+    // ordinary sliding friction.
+    const speedNow = Math.hypot(ball.vx, ball.vy)
+    const grabbing = speedNow < 0.32 && slip > 2.1
+    const mu = grabbing ? 0.46 : MU_SLIDE
+    const a = Math.min(mu * GRAVITY, slip / (dt * factor))
     const Fx = (-slipX / slip) * a
     const Fy = (-slipY / slip) * a
     ball.vx += Fx * dt
@@ -251,8 +258,6 @@ function resolveBalls(a: BallState, b: BallState): void {
   }
   const relN = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
   if (relN >= -0.001) return
-  const alongA = spinAlong(a)
-  const alongB = spinAlong(b)
   const Jn = (-(1 + REST_BALL) * relN) / 2
   const tx = -ny
   const ty = nx
@@ -276,44 +281,29 @@ function resolveBalls(a: BallState, b: BallState): void {
   const R = BALL_RADIUS
   a.wz += (nx * R * (-Jt * ty) - ny * R * (-Jt * tx)) / INERTIA
   b.wz += ((-nx) * R * (Jt * ty) - (-ny) * R * (Jt * tx)) / INERTIA
-  carryFollow(a, prevAx, prevAy, alongA)
-  carryFollow(b, prevBx, prevBy, alongB)
-  reconcileSpin(a, prevAx, prevAy)
-  reconcileSpin(b, prevBx, prevBy)
+  // The hit does not wipe follow or draw. Hand part of that spin to the
+  // cloth immediately, along the line the ball was traveling, so a full hit
+  // runs on or comes back before anything else gets in the way.
+  releaseFollow(a, prevAx, prevAy)
+  releaseFollow(b, prevBx, prevBy)
 }
 
-/** Follow that is still on the ball after contact keeps the ball moving forward. */
-function carryFollow(ball: BallState, prevVx: number, prevVy: number, alongBefore: number): void {
+function releaseFollow(ball: BallState, prevVx: number, prevVy: number): void {
   const prev = Math.hypot(prevVx, prevVy)
-  const speed = Math.hypot(ball.vx, ball.vy)
-  const excess = alongBefore - Math.max(speed, prev * 0.35)
-  if (prev < 0.35 || excess < 0.4) return
-  const kick = clamp(excess * 0.22, 0, 1.15)
-  ball.vx += (prevVx / prev) * kick
-  ball.vy += (prevVy / prev) * kick
-}
-
-/**
- * Keep follow and draw along the line of travel, and drop the sideways roll
- * that makes a ball swerve after its direction changes.
- */
-function reconcileSpin(ball: BallState, prevVx: number, prevVy: number): void {
-  const R = BALL_RADIUS
-  const speed = Math.hypot(ball.vx, ball.vy)
-  const prev = Math.hypot(prevVx, prevVy)
-  const preferX = R * ball.wy
-  const preferY = -R * ball.wx
-  const prefer = Math.hypot(preferX, preferY)
-  if (prev < 0.05 && prefer < 0.2) return
-  const along = prev > 1e-4 ? (preferX * prevVx + preferY * prevVy) / prev : 0
-  if (speed < 0.2) {
-    const kept = along < 0 ? clamp(along, -5.2, 0) : clamp(along * 0.72, 0, 2.5)
-    setSpinAlong(ball, kept, prevVx, prevVy)
+  if (prev < 0.45) return
+  const along = (BALL_RADIUS * ball.wy * prevVx - BALL_RADIUS * ball.wx * prevVy) / prev
+  const grip = prev * 0.5
+  if (along > grip + 0.4) {
+    const kick = clamp((along - grip) * 0.18, 0, 1.5)
+    ball.vx += (prevVx / prev) * kick
+    ball.vy += (prevVy / prev) * kick
     return
   }
-  const extraFollow = along > prev ? (along - prev) * 0.55 : 0
-  const kept = along < 0 ? clamp(along, -5.2, 0) : Math.min(speed + extraFollow, speed + 1.15)
-  setSpinAlong(ball, kept, ball.vx, ball.vy)
+  if (along < -0.55) {
+    const kick = clamp(-along * 0.18, 0, 1.55)
+    ball.vx -= (prevVx / prev) * kick
+    ball.vy -= (prevVy / prev) * kick
+  }
 }
 
 function separate(balls: BallState[]): void {
