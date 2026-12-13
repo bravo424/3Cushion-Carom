@@ -39,8 +39,13 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value))
 }
 
-/** Power is 0–1 from the drag. Squared so the soft end of the meter is finer. */
+/** Power is 0–1. Squared so the soft end of the gauge is finer. */
 export function powerToSpeed(power: number): number {
   const t = clamp(power, 0, 1)
   return MIN_SPEED + t * t * (MAX_SPEED - MIN_SPEED)
+}
+
+/** The bottom gauge reads 0–100. Zero is not a shot. */
+export function gaugeToPower(gauge: number): number {
+  return clamp(Math.round(gauge), 0, 100) / 100
 }

@@ -4,12 +4,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch"
 import { Frame } from "@/components/Frame"
 import { SpinPad } from "@/components/SpinPad"
-import { LoupeView, TableView, pullToPower } from "@/components/TableView"
+import { PowerGauge } from "@/components/PowerGauge"
+import { LoupeView, TableView } from "@/components/TableView"
 import type { TableOrientation } from "@/game/drawTable"
 import { placeControls, type LoupeCorner } from "@/game/loupeCorner"
 import { TableAudio } from "@/audio/tableAudio"
-import { clamp, powerToSpeed, SHOT_PLAYBACK } from "@/game/constants"
-import { ARM_PULL, keepShotPower } from "@/game/cueGesture"
+import { clamp, gaugeToPower, powerToSpeed, SHOT_PLAYBACK } from "@/game/constants"
 import { formatThickness } from "@/game/format"
 import {
   commitShot,
@@ -39,7 +39,9 @@ interface PlayScreenProps {
 export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit, onRematch, onHistory }: PlayScreenProps) {
   const locale = settings.locale
   const [aim, setAim] = useState(Math.PI)
-  const [power, setPower] = useState(0.46)
+  const [gauge, setGauge] = useState(0)
+  const gaugeRef = useRef(0)
+  const [cueEpoch, setCueEpoch] = useState(0)
   const [side, setSide] = useState(0)
   const [follow, setFollow] = useState(0)
   const [sim, setSim] = useState<SimResult | null>(null)
@@ -54,7 +56,6 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const [cueBack, setCueBack] = useState(0)
   const [stroking, setStroking] = useState(false)
   const strokeToken = useRef(0)
-  const powerHold = useRef<number | null>(null)
   const narrow = useNarrow()
   const skipRef = useRef(false)
   const shotCue = useRef<BallId>(cueBallId(match.turn))
@@ -67,13 +68,13 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
     let dead = false
     const frame = requestAnimationFrame(() => {
       if (dead) return
-      setGuide(guideShot(match.balls, cueId, aim, powerToSpeed(power), follow, side))
+      setGuide(guideShot(match.balls, cueId, aim, powerToSpeed(gaugeToPower(gauge)), follow, side))
     })
     return () => {
       dead = true
       cancelAnimationFrame(frame)
     }
-  }, [settings.guide, rolling, match, cueId, aim, power, follow, side])
+  }, [settings.guide, rolling, match, cueId, aim, gauge, follow, side])
 
   useEffect(() => {
     if (!sim) return
@@ -125,10 +126,14 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
       const tag = (event.target as HTMLElement | null)?.tagName
       if (tag === "INPUT" || tag === "TEXTAREA") return
       if ((event.key === " " || event.key === "z" || event.key === "Z") && event.repeat) return
-      if (event.key === "a" || event.key === "A") setAim((value) => value - 0.004)
-      else if (event.key === "d" || event.key === "D") setAim((value) => value + 0.004)
-      else if (event.key === "w" || event.key === "W") setPower((value) => clamp(value + 0.03, 0.08, 1))
-      else if (event.key === "s" || event.key === "S") setPower((value) => clamp(value - 0.03, 0.08, 1))
+      if (event.key === "a" || event.key === "A") {
+        setAim((value) => value - 0.004)
+        clearGauge()
+      } else if (event.key === "d" || event.key === "D") {
+        setAim((value) => value + 0.004)
+        clearGauge()
+      } else if (event.key === "w" || event.key === "W") shiftGauge(4)
+      else if (event.key === "s" || event.key === "S") shiftGauge(-4)
       else if (event.key === "ArrowUp") {
         event.preventDefault()
         setFollow((value) => clamp(value + 0.04, -1, 1))
@@ -144,17 +149,45 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
       } else if (event.key === " ") {
         event.preventDefault()
         if (rolling) skipRef.current = true
-        else shoot(aim, power)
+        else shootGauge(gaugeRef.current)
       } else if (event.key === "z" || event.key === "Z") undo()
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
   })
 
+  function clearGauge() {
+    gaugeRef.current = 0
+    setGauge(0)
+    setCueEpoch((value) => value + 1)
+    if (!stroking) setCueBack(0)
+  }
+
+  function previewGauge(value: number) {
+    const next = clamp(Math.round(value), 0, 100)
+    gaugeRef.current = next
+    setGauge(next)
+    if (!stroking) setCueBack((next / 100) * 0.3)
+  }
+
+  function shiftGauge(delta: number) {
+    previewGauge(gaugeRef.current + delta)
+  }
+
+  function shootGauge(value: number) {
+    if (value < 1 || rolling || match.over || stroking) {
+      clearGauge()
+      return
+    }
+    const power = gaugeToPower(value)
+    gaugeRef.current = 0
+    setGauge(0)
+    releaseCue(aim, power, power * 0.3)
+  }
+
   function releaseCue(angle: number, nextPower: number, pulled: number) {
     if (rolling || match.over || stroking) return
     setAim(angle)
-    setPower(nextPower)
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
     setStroking(true)
     setCueBack(pulled)
@@ -178,7 +211,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
     requestAnimationFrame(step)
   }
 
-  function shoot(angle = aim, nextPower = power) {
+  function shoot(angle = aim, nextPower = gaugeToPower(gaugeRef.current)) {
     if (rolling || match.over) return
     shotCue.current = cueBallId(match.turn)
     setShownMatch(match)
@@ -219,7 +252,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
     balls,
     cueId,
     aimAngle: aim,
-    power,
+    power: gaugeToPower(gauge),
     showCue: aiming || stroking,
     placing: !match.breakPlaced && aiming,
     guide: settings.guide ? guidePoints : null,
@@ -244,17 +277,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
           forceOrientation={narrow ? "portrait" : undefined}
           onOrientation={setOrientation}
           onAim={setAim}
-          onPull={(meters) => {
-            setCueBack(meters)
-            const shown = meters >= ARM_PULL ? pullToPower(meters) : null
-            const next = keepShotPower(power, powerHold.current, shown)
-            powerHold.current = next.preview
-            setPower(next.power)
-          }}
-          onShoot={(angle, nextPower, pulled) => {
-            powerHold.current = null
-            releaseCue(angle, nextPower, pulled)
-          }}
+          onCueMove={clearGauge}
           onPlace={(x, y) => onMatch(placeCueBall(match, x, y))}
           state={tableState}
         />
@@ -264,10 +287,17 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
           {rolling ? `${t(locale, "cushion")} ${cushions ?? 0}` : ""}
           {!rolling && prediction ? prediction : ""}
         </p>
-        <div className="absolute bottom-[max(0.4rem,env(safe-area-inset-bottom))] left-2 z-20 flex max-w-[46%] flex-col items-start gap-1.5">
+        <PowerGauge
+          value={gauge}
+          locale={locale}
+          epoch={cueEpoch}
+          disabled={!aiming}
+          onChange={previewGauge}
+          onRelease={shootGauge}
+        />
+        <div className="absolute bottom-[max(4.6rem,calc(env(safe-area-inset-bottom)+4.2rem))] left-2 z-20 flex max-w-[46%] flex-col items-start gap-1.5">
           <div className="flex items-center gap-1 rounded-full bg-black/25 px-2 py-1 text-[11px] text-[#f6edd8]/70 backdrop-blur-[2px]">
-            <span className="tabular-nums">{powerToSpeed(power).toFixed(1)} m/s</span>
-            <label htmlFor="guide-toggle" className="ml-1">
+            <label htmlFor="guide-toggle">
               {t(locale, "guide")}
             </label>
             <Switch id="guide-toggle" checked={settings.guide} onCheckedChange={(checked) => onSettings({ guide: checked })} />
@@ -290,7 +320,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
         <div
           className={`pointer-events-none absolute z-20 transition-all duration-300 ${
             {
-              bl: "left-2 bottom-[max(7.4rem,calc(env(safe-area-inset-bottom)+6.6rem))]",
+              bl: "left-2 bottom-[max(10.4rem,calc(env(safe-area-inset-bottom)+9.6rem))]",
               br: "right-2 bottom-[max(8.6rem,calc(env(safe-area-inset-bottom)+7.8rem))]",
               tl: "top-14 left-2",
               tr: "top-14 right-2",
@@ -302,10 +332,10 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
         <div
           className={`absolute z-20 w-28 transition-all duration-300 ${
             {
-              br: "right-2 bottom-[max(0.4rem,env(safe-area-inset-bottom))]",
+              br: "right-2 bottom-[max(4.6rem,calc(env(safe-area-inset-bottom)+4.2rem))]",
               tr: "top-14 right-2",
               tl: "top-14 left-2",
-              bl: "left-2 bottom-[max(7.4rem,calc(env(safe-area-inset-bottom)+6.6rem))]",
+              bl: "left-2 bottom-[max(10.4rem,calc(env(safe-area-inset-bottom)+9.6rem))]",
             }[spinAt]
           }`}
         >

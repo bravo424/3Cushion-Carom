@@ -29,13 +29,14 @@ const copy = {
   start: { ko: "대국 시작", en: "Start match" },
   startPractice: { ko: "연습 시작", en: "Start practice" },
   placeHint: {
-    ko: "내 공은 헤드라인 뒤로 끌어 놓습니다. 조준만으로는 치지 않고, 큐를 직선으로 뒤로 당겼다 놓으면 샷입니다.",
-    en: "Drag your ball behind the head string. Aiming does not shoot. Pull the cue straight back and release.",
+    ko: "내 공은 헤드라인 뒤로 끌어 놓습니다. 큐를 돌리는 것은 조준이고, 하단 게이지를 끌어 손을 떼면 칩니다.",
+    en: "Drag your ball behind the head string. The cue only aims. Drag the bottom gauge and release to shoot.",
   },
   aimHint: {
-    ko: "손을 떼도 방향은 남습니다. 다른 곳에서 이어서 돌리고, 뒤로 곧게 당겼다 놓을 때만 칩니다.",
-    en: "The aim stays when you lift. Continue from anywhere else, and the ball is struck only when you pull straight back.",
+    ko: "큐를 돌려 방향을 잡습니다. 큐가 움직이면 게이지는 0입니다. 하단 막대를 0에서 100까지 끌어 손을 떼면 칩니다.",
+    en: "Turn the cue to aim. Moving the cue resets the gauge to 0. Drag the bottom bar from 0 to 100 and release to shoot.",
   },
+  gauge: { ko: "세기", en: "Power" },
   shoot: { ko: "치기", en: "Shoot" },
   undo: { ko: "무르기", en: "Undo" },
   endPractice: { ko: "연습 마치기", en: "Finish practice" },
@@ -115,8 +116,8 @@ const copy = {
   },
   rulePlayTitle: { ko: "조작", en: "Controls" },
   rulePlay: {
-    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 손이 화면 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 당점은 보통 오른쪽 아래에 있고, 공이 가리면 빈 모서리로 옮겨 갑니다. 큐를 그 방향 그대로 뒤로 당겼다가 손을 떼야 공이 나갑니다. 당기는 중에 방향이 바뀌면 힘 조절은 취소되고, 그 손을 떼도 치지 않습니다. 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다. 공이 원 아래로 들어가면 원이 빈 모서리로 옮겨 갑니다.",
-    en: "Play with the table upright. Moving the cue only aims. If your finger runs out of room, lift and continue from somewhere else; the cue keeps its direction. Spin usually sits at the lower right and slides aside when a ball is under it. The shot fires only when you pull the cue straight back along its own line and release. If the aim changes while you are pulling, that pull is cancelled and letting go does not shoot. The circle magnifies the ball the cue is aimed at, and the white ring is the thickness. If a ball rolls under the circle, it moves to an open corner.",
+    ko: "세로 화면에서 칩니다. 큐를 돌리는 것은 조준이고, 손이 화면 끝에 닿으면 떼었다가 다른 곳에서 같은 방향으로 이어 돌립니다. 큐가 움직이면 하단 세기 게이지는 0으로 돌아갑니다. 그 막대를 0에서 100까지 끌어 손을 떼면 그 세기로 칩니다. 당점은 보통 오른쪽 아래에 있고, 공이 가리면 빈 모서리로 옮겨 갑니다. 확대 원은 큐가 가리키는 공이고, 흰 원은 맞을 두께입니다. 공이 원 아래로 들어가면 원이 빈 모서리로 옮겨 갑니다.",
+    en: "Play with the table upright. Moving the cue only aims. If your finger runs out of room, lift and continue from somewhere else; the cue keeps its direction. Any cue movement resets the bottom power gauge to 0. Drag that bar from 0 to 100 and release to shoot at that power. Spin usually sits at the lower right and slides aside when a ball is under it. The circle magnifies the ball the cue is aimed at, and the white ring is the thickness. If a ball rolls under the circle, it moves to an open corner.",
   },
   ruleSaveTitle: { ko: "저장", en: "Saving" },
   ruleSave: {

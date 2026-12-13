@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
-import { BALL_RADIUS, clamp, powerToSpeed } from "@/game/constants"
-import { applyCueDrag, beginCueStroke, shouldFire, type CueDrag } from "@/game/cueGesture"
+import { BALL_RADIUS, powerToSpeed } from "@/game/constants"
+import { applyCueDrag, beginCueStroke, type CueDrag } from "@/game/cueGesture"
 import {
   drawLoupe,
   drawTable,
@@ -14,16 +14,12 @@ interface TableViewProps {
   state: DrawState
   disabled: boolean
   onAim: (angle: number) => void
-  onPull: (meters: number) => void
-  onShoot: (angle: number, power: number, pulled: number) => void
+  /** The cue moved, so a charged gauge must drop to zero. */
+  onCueMove: () => void
   onPlace: (x: number, y: number) => void
   onOrientation?: (orientation: TableOrientation) => void
   /** Keep the table upright even when the box around it is short. */
   forceOrientation?: TableOrientation
-}
-
-export function pullToPower(pull: number): number {
-  return clamp((pull - 0.02) / 0.42, 0.14, 1)
 }
 
 interface Stroke extends CueDrag {
@@ -31,7 +27,7 @@ interface Stroke extends CueDrag {
   lastY: number
 }
 
-export function TableView({ state, disabled, onAim, onPull, onShoot, onPlace, onOrientation, forceOrientation }: TableViewProps) {
+export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrientation, forceOrientation }: TableViewProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const placing = useRef(false)
@@ -98,6 +94,7 @@ export function TableView({ state, disabled, onAim, onPull, onShoot, onPlace, on
     if (!point) return
     if (placing.current) {
       onPlace(point.x, point.y)
+      onCueMove()
       return
     }
     const drawn = stroke.current
@@ -107,27 +104,17 @@ export function TableView({ state, disabled, onAim, onPull, onShoot, onPlace, on
     const dy = point.y - drawn.lastY
     drawn.lastX = point.x
     drawn.lastY = point.y
-    const phase = applyCueDrag(drawn, dx, dy, cue.x, cue.y, point.x, point.y)
-    if (phase === "aim") {
-      onAim(drawn.aim)
-      onPull(0)
-    } else {
-      onAim(drawn.aim)
-      onPull(drawn.locked ? drawn.pull : drawn.travel)
-    }
+    applyCueDrag(drawn, dx, dy, cue.x, cue.y, point.x, point.y)
+    onAim(drawn.aim)
+    onCueMove()
   }
 
   function finish(event: React.PointerEvent<HTMLCanvasElement>) {
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId)
     }
-    const drawn = stroke.current
-    const wasPlacing = placing.current
     placing.current = false
     stroke.current = null
-    if (wasPlacing || !drawn) return
-    if (shouldFire(drawn)) onShoot(drawn.aim, pullToPower(drawn.pull), drawn.pull)
-    else onPull(0)
   }
 
   return (
