@@ -99,6 +99,14 @@ function applyCloth(ball: BallState, dt: number): void {
     ball.vy += Fy * dt
     ball.wx += ((R * Fy) / INERTIA) * dt
     ball.wy += ((-R * Fx) / INERTIA) * dt
+    // Overspin can turn into forward speed. A ball that is still running
+    // only slows down; the grab that restarts a stopped draw or follow stays.
+    const sped = Math.hypot(ball.vx, ball.vy)
+    if (!grabbing && sped > speedNow && speedNow > 1e-6) {
+      const scale = speedNow / sped
+      ball.vx *= scale
+      ball.vy *= scale
+    }
   } else {
     const speed = Math.hypot(ball.vx, ball.vy)
     if (speed > 0) {
@@ -238,12 +246,14 @@ function bounce(ball: BallState, rail: Rail): boolean {
     ball.vx -= n.x * cut
     ball.vy -= n.y * cut
   }
+  // Spin may change the angle. It does not raise the speed. Every rail gives some back.
+  limitSpeed(ball, speedIn * 0.92)
   const speedOut = Math.hypot(ball.vx, ball.vy)
-  // Draw and extra follow have to survive the rail, or the second and third
-  // cushions play like a center hit. A plain slide is still turned into roll.
+  // Draw stays on the ball so the next rail still checks. Follow is not stored
+  // above the outgoing speed, or the cloth would speed the ball up afterwards.
+  // A plain slide becomes ordinary roll.
   let kept = speedOut
   if (alongIn < -0.08) kept = clamp(alongIn * 0.75, -5.2, 0)
-  else if (speedIn > 0.3 && alongIn > speedIn * 1.12) kept = speedOut + (alongIn - speedIn) * 0.62
   setSpinAlong(ball, kept, ball.vx, ball.vy)
   const skin = 0.0004
   if (rail === "left") ball.x = Math.max(ball.x, BALL_RADIUS + skin)
@@ -302,6 +312,20 @@ function resolveBalls(a: BallState, b: BallState): void {
   // runs on or comes back before anything else gets in the way.
   releaseFollow(a, prevAx, prevAy)
   releaseFollow(b, prevBx, prevBy)
+  // A moving ball leaves a collision slower than it arrived. A ball that was
+  // sitting can still be sent away.
+  const prevA = Math.hypot(prevAx, prevAy)
+  const prevB = Math.hypot(prevBx, prevBy)
+  if (prevA > 0.35) limitSpeed(a, prevA * 0.96)
+  if (prevB > 0.35) limitSpeed(b, prevB * 0.96)
+}
+
+function limitSpeed(ball: BallState, maxSpeed: number): void {
+  const speed = Math.hypot(ball.vx, ball.vy)
+  if (speed <= maxSpeed || speed < 1e-8) return
+  const scale = maxSpeed / speed
+  ball.vx *= scale
+  ball.vy *= scale
 }
 
 function releaseFollow(ball: BallState, prevVx: number, prevVy: number): void {

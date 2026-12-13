@@ -18,7 +18,7 @@ describe("table orbit", () => {
   it("zooms in when the fingers move apart and out when they close", () => {
     expect(zoomFromPinch(1, 100, 180)).toBeCloseTo(1.8)
     expect(zoomFromPinch(1.8, 180, 90)).toBeCloseTo(0.9)
-    expect(zoomFromPinch(2.4, 100, 400)).toBe(2.6)
+    expect(zoomFromPinch(2.4, 100, 400)).toBe(3.6)
     expect(zoomFromPinch(0.8, 100, 20)).toBe(0.7)
   })
 })

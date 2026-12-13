@@ -13,7 +13,7 @@ const MAX_POLAR = 1.22
 
 /** 1 is the starting camera distance. Larger is closer. */
 export const MIN_ZOOM = 0.7
-export const MAX_ZOOM = 2.6
+export const MAX_ZOOM = 3.6
 
 /**
  * Two fingers on the glass, then a slide or a tilt of the phone.

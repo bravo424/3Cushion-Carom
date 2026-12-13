@@ -350,6 +350,27 @@ describe("carom physics", () => {
     expect(outgoing).toBeGreaterThan((hit?.speed ?? 0) * 0.62)
   })
 
+  it("slows down at the first and second cushion even with side english", () => {
+    const balls = [
+      restBall("white", 2.1, 0.48),
+      restBall("yellow", 0.35, 0.25),
+      restBall("red", 0.4, 1.1),
+    ]
+    applyStrike(balls[0], Math.atan2(0.85, -1), 3.7, 0.4, 0.8)
+    const sim = simulate(balls, "white", { maxTime: 2.2, railsOnly: true })
+    const hits = sim.events.filter((event) => event.type === "cushion" && event.ballId === "white").slice(0, 2)
+    expect(hits.length).toBe(2)
+    for (const hit of hits) {
+      const window = sim.samples.filter((sample) => sample.t > hit.t + 0.03 && sample.t < hit.t + 0.12)
+      expect(window.length).toBeGreaterThan(1)
+      const span = window[window.length - 1].t - window[0].t
+      const a = window[0].balls[0]
+      const b = window[window.length - 1].balls[0]
+      const outgoing = Math.hypot(b.x - a.x, b.y - a.y) / span
+      expect(outgoing).toBeLessThan(hit.speed * 0.96)
+    }
+  })
+
   it("throws a right-english rebound clearly to the shooter's right", () => {
     const shoot = (side: number) => {
       const balls = [
