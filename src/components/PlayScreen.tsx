@@ -23,7 +23,7 @@ import {
   undoShot,
 } from "@/game/match"
 import { cuePathUntilBall, cushionsVisibleAt, sampleAt } from "@/game/physics"
-import type { BallId, MatchState, Settings, SimResult } from "@/game/types"
+import type { BallId, MatchState, Sample, Settings, SimResult } from "@/game/types"
 import { t, type Locale } from "@/i18n/copy"
 
 interface PlayScreenProps {
@@ -46,7 +46,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const [side, setSide] = useState(0)
   const [follow, setFollow] = useState(0)
   const [sim, setSim] = useState<SimResult | null>(null)
-  const [override, setOverride] = useState<{ id: BallId; x: number; y: number }[] | null>(null)
+  const [override, setOverride] = useState<Sample["balls"] | null>(null)
   const [cushions, setCushions] = useState<number | null>(null)
   const [guide, setGuide] = useState<SimResult | null>(null)
   const [resultOpen, setResultOpen] = useState(match.over)
@@ -61,6 +61,8 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   const narrow = useNarrow()
   const skipRef = useRef(false)
   const shotCue = useRef<BallId>(cueBallId(match.turn))
+  const replaying = useRef(false)
+  const [lastPlay, setLastPlay] = useState<{ sim: SimResult; cue: BallId } | null>(null)
   const rolling = sim !== null
   const board = shownMatch ?? match
   const cueId = cueBallId(board.turn)
@@ -90,10 +92,14 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
       setCushions(null)
       setShownMatch(null)
       audio.duck(false)
-      if (sim.scored) audio.playScore()
-      else audio.playMiss()
+      const wasReplay = replaying.current
+      replaying.current = false
+      if (!wasReplay) {
+        if (sim.scored) audio.playScore()
+        else audio.playMiss()
+        if (ended) setResultOpen(true)
+      }
       setSim(null)
-      if (ended) setResultOpen(true)
     }
     if (reduce || finalT < 0.04) {
       finish()
@@ -215,13 +221,26 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
 
   function shoot(angle = aim, nextPower = gaugeToPower(gaugeRef.current)) {
     if (rolling || match.over) return
-    shotCue.current = cueBallId(match.turn)
+    const cue = cueBallId(match.turn)
+    shotCue.current = cue
+    replaying.current = false
     setShownMatch(match)
     const result = commitShot(match, angle, powerToSpeed(nextPower), follow, side)
+    setLastPlay({ sim: result.sim, cue })
     onMatch(result.match)
     setOverride(result.sim.samples[0]?.balls ?? null)
     setCushions(0)
     setSim(result.sim)
+  }
+
+  function replay() {
+    if (rolling || !lastPlay) return
+    replaying.current = true
+    shotCue.current = lastPlay.cue
+    setShownMatch(match)
+    setOverride(lastPlay.sim.samples[0]?.balls ?? null)
+    setCushions(0)
+    setSim(lastPlay.sim)
   }
 
   function undo() {
@@ -230,6 +249,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
     setShownMatch(null)
     setOverride(null)
     setCushions(null)
+    setLastPlay(null)
     onMatch(undoShot(match))
   }
 
@@ -311,16 +331,19 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
           onChange={previewGauge}
           onRelease={shootGauge}
         />
-        <div className="absolute bottom-[max(4.6rem,calc(env(safe-area-inset-bottom)+4.2rem))] left-2 z-20 flex max-w-[46%] flex-col items-start gap-1.5">
+        <div className="absolute bottom-[max(4.6rem,calc(env(safe-area-inset-bottom)+4.2rem))] left-2 z-20 flex max-w-[78%] flex-col items-start gap-1.5">
           <div className="flex items-center gap-1 rounded-full bg-black/25 px-2 py-1 text-[11px] text-[#f6edd8]/70 backdrop-blur-[2px]">
             <label htmlFor="guide-toggle">
               {t(locale, "guide")}
             </label>
             <Switch id="guide-toggle" checked={settings.guide} onCheckedChange={(checked) => onSettings({ guide: checked })} />
           </div>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <Button type="button" variant="ghost" size="sm" disabled={rolling || match.undo.length === 0} onClick={undo}>
               {t(locale, "undo")}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" disabled={rolling || !lastPlay} onClick={replay}>
+              {t(locale, "replay")}
             </Button>
             {rolling ? (
               <Button type="button" variant="ghost" size="sm" onClick={() => (skipRef.current = true)}>

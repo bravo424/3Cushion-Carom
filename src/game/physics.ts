@@ -430,7 +430,7 @@ export function simulate(
   const remember = () => {
     samples.push({
       t: time,
-      balls: balls.map((ball) => ({ id: ball.id, x: ball.x, y: ball.y })),
+      balls: balls.map((ball) => ({ id: ball.id, x: ball.x, y: ball.y, wx: ball.wx, wy: ball.wy, wz: ball.wz })),
     })
   }
   remember()
@@ -573,7 +573,7 @@ export function simulate(
   }
 }
 
-export function sampleAt(sim: SimResult, time: number): { id: BallId; x: number; y: number }[] {
+export function sampleAt(sim: SimResult, time: number): { id: BallId; x: number; y: number; wx: number; wy: number; wz: number }[] {
   const samples = sim.samples
   if (samples.length === 0) return []
   let index = 0
@@ -586,6 +586,9 @@ export function sampleAt(sim: SimResult, time: number): { id: BallId; x: number;
     id: ball.id,
     x: ball.x + (to.balls[i].x - ball.x) * blend,
     y: ball.y + (to.balls[i].y - ball.y) * blend,
+    wx: ball.wx + (to.balls[i].wx - ball.wx) * blend,
+    wy: ball.wy + (to.balls[i].wy - ball.wy) * blend,
+    wz: ball.wz + (to.balls[i].wz - ball.wz) * blend,
   }))
 }
 
@@ -596,7 +599,8 @@ export function cuePathUntilBall(sim: SimResult, cueId: BallId): { id: BallId; x
   const points = sim.samples
     .filter((sample) => sample.t <= until + 1e-4)
     .map((sample) => sample.balls.find((ball) => ball.id === cueId))
-    .filter((ball): ball is { id: BallId; x: number; y: number } => Boolean(ball))
+    .filter((ball): ball is { id: BallId; x: number; y: number; wx: number; wy: number; wz: number } => Boolean(ball))
+    .map(({ id, x, y }) => ({ id, x, y }))
   if (contact?.x !== undefined && contact.y !== undefined) {
     const last = points[points.length - 1]
     if (!last || Math.hypot(last.x - contact.x, last.y - contact.y) > 0.008) {

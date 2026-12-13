@@ -50,7 +50,7 @@ export function HomeScreen({
   const [draftName, setDraftName] = useState(save.profileName)
   return (
     <Frame {...shell}>
-      <div className="space-y-8 pt-4">
+      <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col gap-8 pt-4">
         <div>
           <p className="text-[11px] tracking-[0.38em] text-[#e0c48a] uppercase">{t(locale, "eyebrow")}</p>
           <h1 className="font-heading text-7xl leading-[0.9] text-[#f6edd8] sm:text-8xl">{t(locale, "title")}</h1>
@@ -119,6 +119,7 @@ export function HomeScreen({
           {record.played > 0 && <p className="text-sm text-[#8d8274]">{t(locale, "savedLocally")}</p>}
           {!storageOk && <p className="text-sm text-[#e7b2a8]">{t(locale, "storageError")}</p>}
         </div>
+        <p className="mt-auto pb-2 text-center text-xs tracking-[0.16em] text-[#8d8274]">made by bravo424</p>
       </div>
     </Frame>
   )

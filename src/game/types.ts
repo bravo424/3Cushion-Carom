@@ -16,7 +16,7 @@ export interface BallState {
 
 export interface Sample {
   t: number
-  balls: { id: BallId; x: number; y: number }[]
+  balls: { id: BallId; x: number; y: number; wx: number; wy: number; wz: number }[]
 }
 
 export interface SimEvent {

@@ -12,7 +12,8 @@ const MIN_POLAR = 0.58
 const MAX_POLAR = 1.22
 
 /** 1 is the starting camera distance. Larger is closer. */
-export const MIN_ZOOM = 0.7
+/** Farther than the old 0.7 stop, so a pinch can show the whole table smaller. */
+export const MIN_ZOOM = 0.5
 export const MAX_ZOOM = 3.6
 
 /**

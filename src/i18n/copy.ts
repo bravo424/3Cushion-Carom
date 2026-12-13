@@ -41,6 +41,7 @@ const copy = {
   gauge: { ko: "세기", en: "Power" },
   shoot: { ko: "치기", en: "Shoot" },
   undo: { ko: "무르기", en: "Undo" },
+  replay: { ko: "리플레이", en: "Replay" },
   endPractice: { ko: "연습 마치기", en: "Finish practice" },
   guide: { ko: "가이드", en: "Guide" },
   power: { ko: "세기", en: "Speed" },

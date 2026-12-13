@@ -18,6 +18,9 @@ export interface DrawBall {
   id: BallId
   x: number
   y: number
+  wx?: number
+  wy?: number
+  wz?: number
 }
 
 export interface DrawState {
@@ -42,6 +45,47 @@ export interface DrawState {
 }
 
 const VISUAL_SCALE = 1.38
+
+const BALL_TINT: Record<BallId, [string, string, string]> = {
+  white: ["#fffdf8", "#f3efe6", "#c4bbae"],
+  yellow: ["#ffd56a", "#f0a024", "#b86a0c"],
+  red: ["#ff6d66", "#e03632", "#8d1c1a"],
+}
+
+const stripePose = new Map<BallId, { roll: number; side: number; at: number }>()
+
+/** Turn the black band with the ball's spin, once per timestamp so the loupe does not double it. */
+function stripeAngles(ball: DrawBall): { roll: number; side: number } {
+  const now = performance.now()
+  const prev = stripePose.get(ball.id) ?? { roll: 0, side: 0, at: now }
+  if (now === prev.at) return prev
+  const dt = Math.min(0.05, Math.max(0, (now - prev.at) / 1000))
+  const next = {
+    roll: prev.roll + Math.hypot(ball.wx ?? 0, ball.wy ?? 0) * dt,
+    side: prev.side + (ball.wz ?? 0) * dt,
+    at: now,
+  }
+  stripePose.set(ball.id, next)
+  return next
+}
+
+/** Black band and spot, matching a carom ball, so the spin can be seen. */
+function paintStripe(ctx: CanvasRenderingContext2D, radius: number, ball: DrawBall): void {
+  const pose = stripeAngles(ball)
+  ctx.save()
+  ctx.beginPath()
+  ctx.arc(0, 0, radius, 0, Math.PI * 2)
+  ctx.clip()
+  ctx.rotate(-pose.side)
+  const offset = Math.sin(pose.roll) * radius * 0.7
+  const thick = Math.max(1.5, radius * 0.26)
+  ctx.fillStyle = "#161616"
+  ctx.fillRect(-radius * 1.3, offset - thick / 2, radius * 2.6, thick)
+  ctx.beginPath()
+  ctx.arc(Math.cos(pose.roll) * radius * 0.42, Math.sin(pose.roll) * radius * 0.28 - radius * 0.08, radius * 0.13, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.restore()
+}
 
 let grain: HTMLCanvasElement | null = null
 
@@ -363,12 +407,7 @@ function drawBall(
   ctx.ellipse(1.5, radius * 0.72, radius * 0.85, radius * 0.38, 0, 0, Math.PI * 2)
   ctx.fill()
 
-  const palette =
-    ball.id === "white"
-      ? ["#fffdf8", "#e4ddd0", "#9a9388"]
-      : ball.id === "yellow"
-        ? ["#ffe7a0", "#e0b03a", "#8d6414"]
-        : ["#ff7a70", "#c53630", "#701816"]
+  const palette = BALL_TINT[ball.id]
   const body = ctx.createRadialGradient(-radius * 0.35, -radius * 0.4, radius * 0.15, 0, 0, radius)
   body.addColorStop(0, palette[0])
   body.addColorStop(0.55, palette[1])
@@ -377,9 +416,10 @@ function drawBall(
   ctx.arc(0, 0, radius, 0, Math.PI * 2)
   ctx.fillStyle = body
   ctx.fill()
+  paintStripe(ctx, radius, ball)
   ctx.beginPath()
-  ctx.arc(-radius * 0.32, -radius * 0.36, radius * 0.22, 0, Math.PI * 2)
-  ctx.fillStyle = "rgba(255,255,255,0.75)"
+  ctx.arc(-radius * 0.32, -radius * 0.36, radius * 0.18, 0, Math.PI * 2)
+  ctx.fillStyle = "rgba(255,255,255,0.7)"
   ctx.fill()
 
   if (ball.id === state.cueId && state.showCue && Math.abs(state.side) > 0.04) {
@@ -550,13 +590,8 @@ export function loupePoint(
   return { px: size / 2 + screenX * zoom, py: size / 2 - into * zoom }
 }
 
-function paintDisc(ctx: CanvasRenderingContext2D, px: number, py: number, radius: number, id: BallId): void {
-  const palette =
-    id === "white"
-      ? ["#fffdf8", "#e4ddd0", "#9a9388"]
-      : id === "yellow"
-        ? ["#ffe7a0", "#e0b03a", "#8d6414"]
-        : ["#ff7a70", "#c53630", "#701816"]
+function paintDisc(ctx: CanvasRenderingContext2D, px: number, py: number, radius: number, ball: DrawBall): void {
+  const palette = BALL_TINT[ball.id]
   ctx.save()
   ctx.translate(px, py)
   ctx.fillStyle = "rgba(0,0,0,0.28)"
@@ -571,9 +606,10 @@ function paintDisc(ctx: CanvasRenderingContext2D, px: number, py: number, radius
   ctx.arc(0, 0, radius, 0, Math.PI * 2)
   ctx.fillStyle = body
   ctx.fill()
+  paintStripe(ctx, radius, ball)
   ctx.beginPath()
-  ctx.arc(-radius * 0.32, -radius * 0.36, radius * 0.22, 0, Math.PI * 2)
-  ctx.fillStyle = "rgba(255,255,255,0.75)"
+  ctx.arc(-radius * 0.32, -radius * 0.36, radius * 0.16, 0, Math.PI * 2)
+  ctx.fillStyle = "rgba(255,255,255,0.7)"
   ctx.fill()
   ctx.restore()
 }
@@ -624,7 +660,7 @@ export function drawLoupe(ctx: CanvasRenderingContext2D, size: number, state: Dr
       const ball = state.balls.find((item) => item.id === id)
       if (!ball) continue
       const at = project(ball.x, ball.y)
-      paintDisc(ctx, at.px, at.py, BALL_RADIUS * zoom, id)
+      paintDisc(ctx, at.px, at.py, BALL_RADIUS * zoom, ball)
     }
     if (ghost) {
       const at = project(ghost.x, ghost.y)

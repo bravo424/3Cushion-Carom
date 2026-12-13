@@ -5,9 +5,30 @@ import type { BallId } from "./types"
 import type { DrawState } from "./drawTable"
 
 const BALL_COLOR: Record<BallId, string> = {
-  white: "#f7f1e6",
-  yellow: "#e2b43a",
-  red: "#c53630",
+  white: "#f4efe4",
+  yellow: "#f0a024",
+  red: "#e03632",
+}
+
+/** Glossy carom ball with a black band and a spot, so roll and sidespin read on the cloth. */
+function ballTexture(color: string): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas")
+  canvas.width = 512
+  canvas.height = 256
+  const ctx = canvas.getContext("2d")
+  if (!ctx) return new THREE.CanvasTexture(canvas)
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, 512, 256)
+  ctx.fillStyle = "#141414"
+  ctx.fillRect(0, 104, 512, 48)
+  ctx.beginPath()
+  ctx.arc(96, 62, 18, 0, Math.PI * 2)
+  ctx.fill()
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 8
+  texture.needsUpdate = true
+  return texture
 }
 
 export class TableScene {
@@ -25,7 +46,8 @@ export class TableScene {
   /** 1 is the fitted view. Larger moves the camera closer. */
   private zoom = 1
   private state: DrawState | null = null
-  private previous = new Map<BallId, { x: number; y: number }>()
+  private spunAt = 0
+  private upAxis = new THREE.Vector3(0, 1, 0)
   private frame = 0
   private host: HTMLElement
   private resize: ResizeObserver
@@ -121,8 +143,14 @@ export class TableScene {
 
   private ball(id: BallId): THREE.Mesh {
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(BALL_RADIUS, 32, 24),
-      new THREE.MeshStandardMaterial({ color: BALL_COLOR[id], roughness: 0.32, metalness: 0.02 }),
+      new THREE.SphereGeometry(BALL_RADIUS, 48, 32),
+      new THREE.MeshPhysicalMaterial({
+        map: ballTexture(BALL_COLOR[id]),
+        roughness: 0.18,
+        metalness: 0.02,
+        clearcoat: 0.82,
+        clearcoatRoughness: 0.16,
+      }),
     )
     mesh.castShadow = true
     mesh.visible = false
@@ -267,22 +295,23 @@ export class TableScene {
   private draw(): void {
     const state = this.state
     if (!state) return
+    const now = performance.now()
+    const dt = this.spunAt === 0 ? 0 : Math.min(0.05, (now - this.spunAt) / 1000)
+    this.spunAt = now
     for (const id of ["white", "yellow", "red"] as const) {
       const ball = state.balls.find((item) => item.id === id)
       const mesh = this.balls[id]
       mesh.visible = Boolean(ball)
       if (!ball) continue
-      const previous = this.previous.get(id)
-      if (previous) {
-        const dx = ball.x - previous.x
-        const dz = ball.y - previous.y
-        const travel = Math.hypot(dx, dz)
-        if (travel > 1e-5) {
-          this.axis.set(-dz, 0, dx).normalize()
-          mesh.rotateOnWorldAxis(this.axis, travel / BALL_RADIUS)
-        }
+      const wx = ball.wx ?? 0
+      const wy = ball.wy ?? 0
+      const wz = ball.wz ?? 0
+      const roll = Math.hypot(wx, wy)
+      if (dt > 0 && roll > 0.4) {
+        this.axis.set(-wx / roll, 0, -wy / roll)
+        mesh.rotateOnWorldAxis(this.axis, roll * dt)
       }
-      this.previous.set(id, { x: ball.x, y: ball.y })
+      if (dt > 0 && Math.abs(wz) > 0.4) mesh.rotateOnWorldAxis(this.upAxis, wz * dt)
       mesh.position.set(ball.x, BALL_RADIUS, ball.y)
     }
 
