@@ -21,7 +21,7 @@ import {
   placeCueBall,
   undoShot,
 } from "@/game/match"
-import { cushionsVisibleAt, sampleAt } from "@/game/physics"
+import { cuePathUntilBall, cushionsVisibleAt, sampleAt } from "@/game/physics"
 import type { BallId, MatchState, Settings, SimResult } from "@/game/types"
 import { t, type Locale } from "@/i18n/copy"
 
@@ -239,10 +239,7 @@ export function PlayScreen({ match, settings, audio, onMatch, onSettings, onExit
   }, [balls, orientation, loupeAt, spinAt])
   const guidePoints = useMemo(() => {
     if (!guide || rolling) return null
-    return guide.samples
-      .filter((sample) => sample.t < 3.5)
-      .map((sample) => sample.balls.find((ball) => ball.id === cueId))
-      .filter((ball): ball is { id: BallId; x: number; y: number } => Boolean(ball))
+    return cuePathUntilBall(guide, cueId)
   }, [guide, rolling, cueId])
 
   const last = match.shotLog[match.shotLog.length - 1]

@@ -43,7 +43,6 @@ const copy = {
   guide: { ko: "가이드", en: "Guide" },
   power: { ko: "세기", en: "Speed" },
   spin: { ko: "당점", en: "Spin" },
-  fineAim: { ko: "미세 조준", en: "Fine aim" },
   resetSpin: { ko: "당점 지우기", en: "Clear spin" },
   skip: { ko: "결과 보기", en: "Skip" },
   inning: { ko: "이닝", en: "inning" },
@@ -99,10 +98,9 @@ const copy = {
     ko: "당점 공을 손가락으로 스와이프합니다. 위가 상회전, 아래가 하회전, 좌우가 옆회전입니다.",
     en: "Swipe the tip with a finger. Up is follow, down is draw, left and right are side.",
   },
-  fineHint: { ko: "좌우로 천천히 밀어 각도를 조금씩 바꿉니다.", en: "Drag slowly left or right to nudge the angle." },
   guideHint: {
-    ko: "가이드는 당점과 세기가 반영된 예상 경로입니다. 끌 수 있습니다.",
-    en: "The guide is the path with this spin and speed. You can turn it off.",
+    ko: "가이드는 내 공이 처음 맞는 공까지의 경로입니다. 끌 수 있습니다.",
+    en: "The guide runs until your ball meets the first ball. You can turn it off.",
   },
   ruleScoreTitle: { ko: "득점", en: "Scoring" },
   ruleScore: {

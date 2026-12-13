@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CENTER_Y, TABLE_LENGTH, TABLE_WIDTH } from "./constants"
-import { applyStrike, restBall, simulate } from "./physics"
+import { applyStrike, cuePathUntilBall, restBall, simulate } from "./physics"
 
 describe("carom physics", () => {
   it("sends the object ball away on a head-on hit", () => {
@@ -297,6 +297,41 @@ describe("carom physics", () => {
     }
     expect(travel).toBeGreaterThan(0.8)
     expect(travel).toBeLessThan(1.25)
+  })
+
+  it("stops the guide line at the first ball", () => {
+    const balls = [
+      restBall("white", 0.45, CENTER_Y),
+      restBall("yellow", 2.4, 0.3),
+      restBall("red", 1.2, CENTER_Y),
+    ]
+    applyStrike(balls[0], 0, 3.2, 0, 0)
+    const sim = simulate(balls, "white")
+    const path = cuePathUntilBall(sim, "white")
+    const last = path[path.length - 1]
+    expect(last.x).toBeGreaterThan(1.05)
+    expect(last.x).toBeLessThan(1.22)
+    expect(path.every((point) => point.x < 1.25)).toBe(true)
+  })
+
+  it("gives some speed back to a cushion and keeps the rest of the run", () => {
+    const balls = [
+      restBall("white", 1.2, CENTER_Y),
+      restBall("yellow", 0.4, 0.3),
+      restBall("red", 0.4, 1.1),
+    ]
+    applyStrike(balls[0], 0, 6, 0, 0)
+    const sim = simulate(balls, "white", { maxTime: 1.4 })
+    const hit = sim.events.find((event) => event.type === "cushion" && event.ballId === "white")
+    expect(hit).toBeTruthy()
+    const after = sim.samples.filter((sample) => hit && sample.t > hit.t + 0.03 && sample.t < hit.t + 0.16)
+    expect(after.length).toBeGreaterThan(2)
+    const span = after[after.length - 1].t - after[0].t
+    const a = after[0].balls[0]
+    const b = after[after.length - 1].balls[0]
+    const outgoing = Math.hypot(b.x - a.x, b.y - a.y) / span
+    expect(outgoing).toBeLessThan((hit?.speed ?? 0) * 0.9)
+    expect(outgoing).toBeGreaterThan((hit?.speed ?? 0) * 0.62)
   })
 
   it("stops a ball that is already resting", () => {

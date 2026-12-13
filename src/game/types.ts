@@ -25,6 +25,9 @@ export interface SimEvent {
   ballId?: BallId
   speed: number
   cushionsBeforeSecond: number
+  /** Cue-ball position when it meets another ball. */
+  x?: number
+  y?: number
 }
 
 export interface SimResult {

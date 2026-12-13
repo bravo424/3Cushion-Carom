@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { BALL_RADIUS, powerToSpeed } from "@/game/constants"
-import { applyCueDrag, beginCueStroke, type CueDrag } from "@/game/cueGesture"
+import { applyCueAim, beginCueAim, type CueAim } from "@/game/cueGesture"
 import {
   drawLoupe,
   drawTable,
@@ -22,10 +22,7 @@ interface TableViewProps {
   forceOrientation?: TableOrientation
 }
 
-interface Stroke extends CueDrag {
-  lastX: number
-  lastY: number
-}
+type Stroke = CueAim
 
 export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrientation, forceOrientation }: TableViewProps) {
   const wrapRef = useRef<HTMLDivElement>(null)
@@ -83,7 +80,7 @@ export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrient
     placing.current = Boolean(nearCue)
     stroke.current =
       point && cue && !nearCue
-        ? { ...beginCueStroke(state.aimAngle, point.x, point.y, cue.x, cue.y), lastX: point.x, lastY: point.y }
+        ? beginCueAim(state.aimAngle, point.x, point.y, cue.x, cue.y)
         : null
     if (nearCue) move(event)
   }
@@ -100,12 +97,7 @@ export function TableView({ state, disabled, onAim, onCueMove, onPlace, onOrient
     const drawn = stroke.current
     const cue = state.balls.find((ball) => ball.id === state.cueId)
     if (!drawn || !cue) return
-    const dx = point.x - drawn.lastX
-    const dy = point.y - drawn.lastY
-    drawn.lastX = point.x
-    drawn.lastY = point.y
-    applyCueDrag(drawn, dx, dy, cue.x, cue.y, point.x, point.y)
-    onAim(drawn.aim)
+    onAim(applyCueAim(drawn, cue.x, cue.y, point.x, point.y))
     onCueMove()
   }
 

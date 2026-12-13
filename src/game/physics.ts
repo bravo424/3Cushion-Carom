@@ -9,8 +9,8 @@ import {
   MU_ROLL,
   MU_SLIDE,
   REST_BALL,
-  REST_CUSHION,
   ROLL_DRAG,
+  cushionRestitution,
   SAMPLE_DT,
   SIM_DT,
   STOP_SPEED,
@@ -192,7 +192,7 @@ function bounce(ball: BallState, rail: Rail): boolean {
   if (vn >= -0.012) return false
   const alongIn = spinAlong(ball)
   const R = BALL_RADIUS
-  const Jn = -(1 + REST_CUSHION) * vn
+  const Jn = -(1 + cushionRestitution(vn)) * vn
   const tx = -n.y
   const ty = n.x
   const rx = -n.x * R
@@ -422,6 +422,8 @@ export function simulate(
           ballId: other.id,
           speed: Math.hypot(cue.vx, cue.vy),
           cushionsBeforeSecond,
+          x: cue.x,
+          y: cue.y,
         })
         if (ballsHit.length >= 2) secondReached = true
       } else if (!cue) {
@@ -523,6 +525,23 @@ export function sampleAt(sim: SimResult, time: number): { id: BallId; x: number;
     x: ball.x + (to.balls[i].x - ball.x) * blend,
     y: ball.y + (to.balls[i].y - ball.y) * blend,
   }))
+}
+
+/** The cue ball's path, ending where it first meets another ball. */
+export function cuePathUntilBall(sim: SimResult, cueId: BallId): { id: BallId; x: number; y: number }[] {
+  const contact = sim.events.find((event) => event.type === "ball" && event.x !== undefined && event.ballId !== cueId)
+  const until = contact?.t ?? 3.5
+  const points = sim.samples
+    .filter((sample) => sample.t <= until + 1e-4)
+    .map((sample) => sample.balls.find((ball) => ball.id === cueId))
+    .filter((ball): ball is { id: BallId; x: number; y: number } => Boolean(ball))
+  if (contact?.x !== undefined && contact.y !== undefined) {
+    const last = points[points.length - 1]
+    if (!last || Math.hypot(last.x - contact.x, last.y - contact.y) > 0.008) {
+      points.push({ id: cueId, x: contact.x, y: contact.y })
+    }
+  }
+  return points
 }
 
 export function cushionsVisibleAt(sim: SimResult, time: number): number {

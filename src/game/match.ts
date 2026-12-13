@@ -7,7 +7,6 @@ import {
   TABLE_LENGTH,
   TABLE_WIDTH,
   clamp,
-  powerToSpeed,
 } from "./constants"
 import { applyStrike, cloneBall, restBall, simulate } from "./physics"
 import type {
@@ -20,8 +19,6 @@ import type {
   ShotLogEntry,
   SimResult,
 } from "./types"
-
-export { powerToSpeed }
 
 export function cueBallId(turn: PlayerIndex): BallId {
   return turn === 0 ? "white" : "yellow"
