@@ -179,6 +179,16 @@ function spinAlong(ball: BallState): number {
   return (preferX * ball.vx + preferY * ball.vy) / speed
 }
 
+/**
+ * A cushion's throw is stronger than the rubber's real grip. Putting that whole
+ * impulse back into the spin used to reverse it, so the next cushion threw the
+ * other way. Each rail takes some english and leaves the sign the player chose.
+ */
+export function shedSidespin(wz: number, tangentImpulse: number): number {
+  const shed = Math.min(Math.abs(wz) * 0.22, Math.abs((BALL_RADIUS * tangentImpulse) / INERTIA))
+  return wz - Math.sign(wz) * shed
+}
+
 function setSpinAlong(ball: BallState, along: number, dirX: number, dirY: number): void {
   const span = Math.hypot(dirX, dirY)
   if (span < 1e-4) {
@@ -216,7 +226,7 @@ function bounce(ball: BallState, rail: Rail): boolean {
   const Jt = JtSlide + JtEnglish
   ball.vx += Jn * n.x + Jt * tx
   ball.vy += Jn * n.y + Jt * ty
-  ball.wz += (-R * JtEnglish) / INERTIA
+  ball.wz = shedSidespin(ball.wz, JtEnglish)
   const gear = alongIn < -0.05 ? alongIn : Math.max(0, alongIn - speedIn * 0.85)
   if (Math.abs(vtCenter) > 0.2 && Math.abs(gear) > 0.05) {
     const push = clamp(gear * 0.34, -1.45, 1.05) * Math.sign(vtCenter)
@@ -229,7 +239,11 @@ function bounce(ball: BallState, rail: Rail): boolean {
     ball.vy -= n.y * cut
   }
   const speedOut = Math.hypot(ball.vx, ball.vy)
-  const kept = alongIn < -0.04 ? clamp(alongIn, -5.2, 0) : speedOut
+  // Draw and extra follow have to survive the rail, or the second and third
+  // cushions play like a center hit. A plain slide is still turned into roll.
+  let kept = speedOut
+  if (alongIn < -0.08) kept = clamp(alongIn * 0.75, -5.2, 0)
+  else if (speedIn > 0.3 && alongIn > speedIn * 1.12) kept = speedOut + (alongIn - speedIn) * 0.62
   setSpinAlong(ball, kept, ball.vx, ball.vy)
   const skin = 0.0004
   if (rail === "left") ball.x = Math.max(ball.x, BALL_RADIUS + skin)

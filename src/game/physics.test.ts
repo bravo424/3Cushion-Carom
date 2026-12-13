@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { CENTER_Y, TABLE_LENGTH, TABLE_WIDTH } from "./constants"
-import { applyStrike, cuePathUntilBall, restBall, simulate } from "./physics"
+import { applyStrike, cuePathUntilBall, restBall, shedSidespin, simulate } from "./physics"
 
 describe("carom physics", () => {
   it("sends the object ball away on a head-on hit", () => {
@@ -492,6 +492,36 @@ describe("carom physics", () => {
     const english = cut(1)
     expect(plain && english).toBeTruthy()
     expect(Math.hypot((english?.x ?? 0) - (plain?.x ?? 0), (english?.y ?? 0) - (plain?.y ?? 0))).toBeGreaterThan(0.03)
+  })
+
+  it("keeps the same side english for the next cushion", () => {
+    // A real cushion impulse used to flip a right tip into left english.
+    const kept = shedSidespin(-135, -2.85)
+    expect(kept).toBeLessThan(-100)
+    expect(kept).toBeGreaterThan(-135)
+    expect(shedSidespin(90, 2.1)).toBeGreaterThan(65)
+    expect(shedSidespin(0, 2)).toBe(0)
+
+    const shoot = (side: number) => {
+      const balls = [
+        restBall("white", 1.35, 0.42),
+        restBall("yellow", 0.3, 0.2),
+        restBall("red", 2.5, 0.25),
+      ]
+      applyStrike(balls[0], Math.atan2(1, 0.22), 4.6, 0, side)
+      return simulate(balls, "white", { maxTime: 2.4, railsOnly: true })
+    }
+    const third = (side: number) => {
+      const sim = shoot(side)
+      const hit = sim.events.filter((event) => event.type === "cushion" && event.ballId === "white")[2]
+      const near = sim.samples.find((sample) => hit && sample.t >= hit.t + 0.02)
+      const far = sim.samples.find((sample) => hit && sample.t >= hit.t + 0.12)
+      const a = near?.balls.find((ball) => ball.id === "white")
+      const b = far?.balls.find((ball) => ball.id === "white")
+      return (b?.x ?? 0) - (a?.x ?? 0)
+    }
+    // The third rail is the top rail again. Right english still throws toward -x.
+    expect(third(1)).toBeLessThan(third(0) - 0.04)
   })
 
   it("stops a ball that is already resting", () => {
